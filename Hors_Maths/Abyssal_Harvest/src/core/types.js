@@ -155,7 +155,7 @@
  * @property {DiveResult|null} result
  */
 
-/** @typedef {{nearMisses:number, hits:number, stuns:number, clams:number, chests:number, ballast:number, dashes:number, airPockets:number, events:number}} DiveStats */
+/** @typedef {{nearMisses:number, grazes:number, hits:number, stuns:number, clams:number, chests:number, ballast:number, dashes:number, airPockets:number, events:number}} DiveStats  nearMisses = esquives récompensées (2 au plus par danger) ; grazes = total */
 
 /**
  * @typedef {Object} DiveResult

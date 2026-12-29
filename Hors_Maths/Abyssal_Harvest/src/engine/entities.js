@@ -26,6 +26,10 @@ const SONIC = Object.freeze({ time: 0.3, halfAngle: 0.8 });
 const DECOY = Object.freeze({ speed: 380, drag: 2.2, r: 10 });
 const BREATH = Object.freeze({ pocketShare: 0.7, gap: 0.8 });
 const O2_LOW_EXIT = O2_LOW + 0.06;
+/** Esquives récompensées par danger et par plongée. */
+const NEAR_MISS_CAP = 2;
+/** Filet vide : durée du maintien, et vitesse sous laquelle le plongeur est tenu pour immobile. */
+const EMPTY_BOAT = Object.freeze({ holdTime: 1.5, speed: 30 });
 /** Répit après un coup : aucune nouvelle attaque ne démarre. */
 const CALM = 2;
 const WORLD = Object.freeze({ first: [18, 30], every: [26, 44], retry: 3, near: 1700 });
@@ -72,7 +76,7 @@ export function createDive({ level, stats, gear, bus, view, seed = 1 }) {
     fish: [], shots: [],
     combo: { count: 0, multiplier: 1, best: 1 },
     pressure: 1, maxDepth: 0, armed: false, boatHold: 0,
-    tally: { nearMisses: 0, hits: 0, stuns: 0, clams: 0, chests: 0, ballast: 0, dashes: 0, airPockets: 0, events: 0 },
+    tally: { nearMisses: 0, grazes: 0, hits: 0, stuns: 0, clams: 0, chests: 0, ballast: 0, dashes: 0, airPockets: 0, events: 0 },
     over: false, result: null,
     sim: {
       solids, rng, at,
@@ -138,7 +142,7 @@ export function stepDive(dive, input, dt) {
   if (dive.over) return;
   stepBreath(dive, dt);
   if (dive.over) return;
-  stepBoat(dive, dt);
+  stepBoat(dive, input, dt);
   stepCamera(dive, dt);
 }
 
@@ -254,11 +258,19 @@ function breatheIn(dive, pocket, dt) {
   }
 }
 
-function stepBoat(dive, dt) {
+function stepBoat(dive, input, dt) {
   const { player, level } = dive;
   const inside = dive.armed && player.y < BOAT_ZONE.depth && Math.abs(player.x - level.boat.x) < BOAT_ZONE.halfWidth;
-  dive.boatHold = clamp(dive.boatHold + (inside ? dt : -2 * dt) / BOAT_ZONE.holdTime, 0, 1);
+  const empty = player.net.length === 0;
+  const holding = inside && (!empty || isWaiting(dive, input));
+  dive.boatHold = clamp(dive.boatHold + (holding ? dt : -2 * dt) / (empty ? EMPTY_BOAT.holdTime : BOAT_ZONE.holdTime), 0, 1);
   if (dive.boatHold >= 1) endDive(dive, 'banked');
+}
+
+/** Filet vide, on ne rentre que si on le veut : immobile, sans direction, et le plein d'air terminé. */
+function isWaiting({ player, stats }, input) {
+  const still = Math.hypot(input.x, input.y) < 0.05 && Math.hypot(player.vx, player.vy) < EMPTY_BOAT.speed;
+  return still && !(player.breathing && player.o2 < stats.o2Max);
 }
 
 /**
@@ -338,8 +350,15 @@ function trackNearMiss(dive, e, source, gap, live, dt) {
   if (earned) nearMiss(dive, e, source);
 }
 
+/**
+ * Au-delà du plafond, seul `grazes` avance : ni combo, ni annonce, ni `nearMisses`, qui alimente un succès.
+ * Le compte ne se remet pas à zéro après un dégât, sinon un coup rouvrirait la source de combo.
+ */
 function nearMiss(dive, e, source) {
   e.nearCd = PHYSICS.nearMissCooldown;
+  e.nearCount = (e.nearCount ?? 0) + 1;
+  dive.tally.grazes++;
+  if (e.nearCount > NEAR_MISS_CAP) return;
   dive.tally.nearMisses++;
   dive.bus.emit(EVENTS.NEAR_MISS, { x: dive.player.x, y: dive.player.y, source });
   setCombo(dive, dive.combo.count + 1);

@@ -52,6 +52,8 @@ export function createInput({ surface, touchRoot, isPlaying, getSettings, toDive
     const known = event.code in MOVE || DASH.has(event.code) || DROP.has(event.code) || event.code === 'KeyE';
     if (!known) return;
     event.preventDefault();
+    // Une direction encore tenue à la reprise après une pause compte de nouveau.
+    if (event.code in MOVE) held.add(event.code);
     if (event.repeat) return;
     held.add(event.code);
     if (DASH.has(event.code)) state.dash = true;
@@ -65,7 +67,6 @@ export function createInput({ surface, touchRoot, isPlaying, getSettings, toDive
   surface.addEventListener('pointerdown', (event) => {
     if (!isPlaying()) return;
     if (event.pointerType === 'touch') actions.touch();
-    if (event.pointerType === 'mouse' && event.button === 2) { state.action = mouseAction = true; return; }
     if (event.button !== 0 || pointer.id !== null) return;
     if (event.pointerType === 'mouse' && !getSettings().pointerSwim) return;
     pointer.id = event.pointerId;
@@ -73,15 +74,17 @@ export function createInput({ surface, touchRoot, isPlaying, getSettings, toDive
     pointer.y = event.clientY;
     surface.setPointerCapture?.(event.pointerId);
   }, opts);
+  // Second bouton tenu avec le premier : le navigateur n'émet que « mousedown », pas « pointerdown ».
+  surface.addEventListener('mousedown', (event) => {
+    if (event.button === 2 && isPlaying()) state.action = mouseAction = true;
+  }, opts);
+  window.addEventListener('mouseup', (event) => { if (event.button === 2) mouseAction = false; }, opts);
   surface.addEventListener('pointermove', (event) => {
     if (event.pointerId !== pointer.id) return;
     pointer.x = event.clientX;
     pointer.y = event.clientY;
   }, opts);
-  const release = (event) => {
-    if (event.pointerId === pointer.id) pointer.id = null;
-    if (event.pointerType === 'mouse' && !(event.buttons & 2)) mouseAction = false;
-  };
+  const release = (event) => { if (event.pointerId === pointer.id) pointer.id = null; };
   window.addEventListener('pointerup', release, opts);
   window.addEventListener('pointercancel', release, opts);
 

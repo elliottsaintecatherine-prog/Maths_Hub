@@ -218,7 +218,12 @@ function resize() {
   renderer.resize();
   if (dive) resizeView(dive, renderer.view);
 }
-window.addEventListener('resize', resize);
+// Une rotation ou un redimensionnement émet des rafales d'événements : un seul recalcul par image.
+let resizeFrame = 0;
+window.addEventListener('resize', () => {
+  cancelAnimationFrame(resizeFrame);
+  resizeFrame = requestAnimationFrame(resize);
+});
 window.addEventListener('blur', pauseDive);
 document.addEventListener('visibilitychange', () => {
   if (document.hidden) {

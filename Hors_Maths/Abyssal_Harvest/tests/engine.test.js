@@ -291,6 +291,40 @@ test('bateau : rien avant d’avoir plongé, puis dépôt unique avec bonus', ()
   assert.ok(cleanBonus > 0);
 });
 
+test('bateau, filet vide : respirer ne termine pas la plongée, attendre à l’arrêt si', () => {
+  const back = (o2) => {
+    const s = setup();
+    s.dive.armed = true;
+    s.dive.player.o2 = o2;
+    return s;
+  };
+  const moving = back(30);
+  moving.run(6, (i) => press({ x: i % 60 < 30 ? 1 : -1 }));
+  assert.equal(moving.dive.over, false);
+  assert.equal(moving.dive.boatHold, 0);
+
+  const { dive, run } = back(16);
+  teleport(dive, 600, 5);
+  run(1.8);
+  assert.ok(dive.player.o2 > 50 && dive.player.o2 < dive.stats.o2Max);
+  assert.equal(dive.boatHold, 0, 'le plein d’air passe avant');
+  run(1);
+  const held = dive.boatHold;
+  assert.ok(held > 0.3 && held < 1);
+  run(0.2, press({ x: 1 }));
+  assert.ok(dive.boatHold < held, 'repartir fait redescendre la jauge');
+  run(5);
+  assert.equal(dive.result.outcome, 'banked');
+  assert.equal(dive.result.score, 0);
+
+  const full = back(60);
+  teleport(full.dive, 600, 5);
+  full.run(1.4);
+  assert.equal(full.dive.over, false);
+  full.run(0.2);
+  assert.equal(full.dive.over, true);
+});
+
 test('abandon et mort : une seule fin, rien n’est gagné', () => {
   const left = setup({ at: [2000, 900] });
   abandonDive(left.dive);
@@ -456,6 +490,40 @@ test('esquive rasante : dans la marge sans contact, une fois par recharge', () =
   const hit = pass(5);
   assert.equal(hit.dive.player.hp, 2);
   assert.equal(hit.dive.tally.nearMisses, 0);
+});
+
+test('esquives : deux récompenses par danger et par plongée, méduse, évent ou mine', () => {
+  const at = { x: 2000, y: 1000 };
+  const vent = { ...at, y: 1300, w: 80, h: 600, period: 1, warn: 0, active: 1, phase: 0, push: 0 };
+  const cases = {
+    jellyfish: { creatures: [{ kind: 'jellyfish', ...at, path: [[2000, 1000]], speed: 1, sight: 0 }] },
+    vent: { vents: [vent] }
+  };
+  for (const [source, patch] of Object.entries(cases)) {
+    const s = setup({ level: basin(patch), stats: { o2Max: 1e6 } });
+    const graze = source === 'vent' ? 2000 + 31.2 + 11.7 + 12 : 2048;
+    for (let i = 0; i < 6; i++) {
+      teleport(s.dive, graze, 1000);
+      s.run(2 * DT);
+      teleport(s.dive, 2300, 1000);
+      s.run(3);
+    }
+    assert.equal(s.dive.player.hp, 3);
+    assert.equal(s.dive.tally.grazes, 6, source);
+    assert.equal(s.dive.tally.nearMisses, 2, source);
+    assert.equal(s.of(EVENTS.NEAR_MISS).length, 2);
+    assert.equal(s.dive.combo.count, 2);
+  }
+  // Une mine ne saute qu'une fois : le plafond y est respecté d'office, et chaque mine compte à part.
+  const mines = [1000, 1600, 2200].map((x) => ({ x, y: 1000, chain: 50 }));
+  const s = setup({ level: basin({ mines }), stats: { o2Max: 1e6 } });
+  for (const { x } of mines) {
+    teleport(s.dive, x + 80, 1000);
+    s.run(1.2, IDLE, () => teleport(s.dive, x + (s.dive.mines.some((m) => m.homeX === x && m.fuse < 0.5) ? 122 : 80), 1000));
+  }
+  assert.equal(s.dive.player.hp, 3);
+  assert.equal(s.dive.tally.nearMisses, 3);
+  assert.equal(s.dive.combo.multiplier, 2);
 });
 
 test('prédateurs : alerte lisible avant tout dégât, jamais deux coups d’affilée, repos autour du départ', () => {

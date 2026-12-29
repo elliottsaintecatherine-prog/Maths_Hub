@@ -128,6 +128,8 @@ function defaultBackend() {
 export function createStorage({ backend = defaultBackend() } = {}) {
   /** Dernier état connu, si le stockage refuse de lire ou d'écrire. */
   let memory = null;
+  /** Dernier texte lu ou écrit ici : s'il change, un autre onglet a enregistré. */
+  let known = null;
   const attempt = (fn, fallback) => { try { return fn(); } catch { return fallback; } };
   const probe = `${SAVE_KEY}:essai`;
   const available = backend !== null && attempt(() => {
@@ -138,10 +140,12 @@ export function createStorage({ backend = defaultBackend() } = {}) {
 
   const setAside = (text) => attempt(() => backend.setItem(BACKUP_KEY, text));
 
+  const read = () => attempt(() => backend?.getItem(SAVE_KEY), null) ?? null;
+
   return {
     available,
     load() {
-      const text = attempt(() => backend?.getItem(SAVE_KEY), null);
+      const text = known = read();
       if (typeof text !== 'string') return cleanSave(memory);
       let raw;
       try { raw = JSON.parse(text); } catch { raw = undefined; }
@@ -158,10 +162,24 @@ export function createStorage({ backend = defaultBackend() } = {}) {
       if (text === null) return false;
       const written = backend !== null && attempt(() => { backend.setItem(SAVE_KEY, text); return true; }, false);
       memory = written ? null : JSON.parse(text);
+      if (written) known = text;
       return written;
     },
+    /** Vrai si un autre onglet a écrit depuis notre dernière lecture ou écriture. */
+    changedElsewhere() {
+      if (memory) return false;
+      const text = read();
+      return text !== null && text !== known;
+    },
+    /** Prévient quand un autre onglet enregistre ; rend la fonction d'arrêt. */
+    watch(fn) {
+      if (typeof window === 'undefined') return () => {};
+      const listener = (event) => { if (event.key === SAVE_KEY && event.newValue !== null) fn(); };
+      window.addEventListener('storage', listener);
+      return () => window.removeEventListener('storage', listener);
+    },
     reset() {
-      memory = null;
+      memory = known = null;
       attempt(() => backend?.removeItem(SAVE_KEY));
       attempt(() => backend?.removeItem(BACKUP_KEY));
       return defaultSave();

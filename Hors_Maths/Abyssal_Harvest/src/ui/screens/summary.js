@@ -23,13 +23,13 @@ function advice({ result, progression, level }) {
   }
   if (outcome === 'drowned') {
     if (weight > capacity * 0.6 && tally.ballast === 0) return 'Un filet plein ralentit la remontée d’un tiers. Larguer un objet bon marché aurait sauvé tous les autres.';
-    if (tally.airPockets === 0 && level.airPockets?.length) return 'Ce lieu cache des poches d’air. Repérez-en une à l’aller, elle paiera le retour.';
+    if (tally.airPockets === 0 && level.airPockets?.length) return 'Ce lieu cache des poches d’air. Repères-en une à l’aller, elle paiera le retour.';
     if (upgrades.oxygen < level.recommended.oxygen) return `Une bouteille de niveau ${level.recommended.oxygen} est conseillée ici.`;
-    return 'Remontez quand l’aiguille passe la moitié : le retour coûte plus d’air que l’aller.';
+    return 'Remonte quand l’aiguille passe la moitié : le retour coûte plus d’air que l’aller.';
   }
   if (outcome === 'killed') {
-    if (tally.dashes < 3) return 'L’élan rend intouchable un court instant. Gardez-le pour traverser le danger, pas pour le fuir.';
-    if (tally.stuns === 0) return 'L’outil étourdit les prédateurs pendant quelques secondes. Il se recharge : servez-vous-en tôt.';
+    if (tally.dashes < 3) return 'L’élan rend intouchable un court instant. Garde-le pour traverser le danger, pas pour le fuir.';
+    if (tally.stuns === 0) return 'L’outil étourdit les prédateurs pendant quelques secondes. Il se recharge : sers-t’en tôt.';
     return 'Une meilleure combinaison ajoute des cœurs et calme la pression.';
   }
   return 'Seul le butin ramené au bateau compte, même un petit filet.';
@@ -51,10 +51,12 @@ export function summaryScreen({ params, progression, sprites, actions, go, calm,
   const step = (node, wait, noise) => { node.classList.add('step'); pending.push({ node, wait, noise }); return node; };
 
   const pace = Math.min(0.2, WRITE_TIME / Math.max(1, result.items.length));
+  const fresh = new Set(applied.newItems);
+  // delete() ne réussit qu'une fois : l'étiquette ne va qu'au premier exemplaire.
   const lines = result.items.map((item) => step(el('li', {},
     icon(sprites, item.itemId, 26),
     el('span', { class: 'entry__name', text: ITEMS[item.itemId]?.name ?? 'Objet' }),
-    applied.newItems.includes(item.itemId) && el('span', { class: 'entry__new', text: 'nouveau' }),
+    fresh.delete(item.itemId) && el('span', { class: 'entry__new', text: 'nouveau' }),
     el('span', { class: 'entry__gain', text: won ? `+${number(item.gain)}` : number(item.gain) })), pace, 'hover'));
 
   const sum = (label, value, strong) => step(el('div', { class: strong ? 'is-total' : '' }, el('dt', { text: label }), el('dd', { text: value })), 0.16, 'hover');
@@ -98,12 +100,18 @@ export function summaryScreen({ params, progression, sprites, actions, go, calm,
         news.length > 0 && el('ul', { class: 'newslist', 'aria-label': 'Nouveautés' }, news),
         tip && el('p', { class: 'tip', text: tip })))));
 
+  /** Sur petit écran, la page finit sur le score plutôt que sur sa dernière ligne. */
+  function showTotal() {
+    totals.querySelector('.is-total')?.scrollIntoView({ block: 'center' });
+  }
   function finish() {
+    if (!pending.length) return;
     for (const { node: line } of pending.splice(0)) line.classList.add('is-in');
+    showTotal();
   }
   function write() {
     const next = pending.shift();
-    if (!next) return;
+    if (!next) { showTotal(); return; }
     next.node.classList.add('is-in');
     if (next.noise) sound(next.noise);
     next.node.scrollIntoView({ block: 'nearest' });

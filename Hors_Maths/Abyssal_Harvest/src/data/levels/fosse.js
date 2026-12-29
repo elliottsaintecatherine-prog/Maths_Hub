@@ -17,9 +17,9 @@ const relief = [
 
 /**
  * O2_requis = (prof_max / v_descente + t_recolte + prof_max / v_remontee_chargee) * conso_pression
- *           = (3550 x 1,17 / 274 + 28 + 3550 x 1,17 / 180,8) x 1,34
- *           = (15,2 + 28 + 23) x 1,34 = 88,6 s
- * O2 recommandé : 122 s (bouteille 3, palmes 3). Ratio 0,73 < 0,75.
+ *           = (3550 x 1,17 / 274 + 28 + 3550 x 1,17 / 180,8) x 1,38
+ *           = (15,2 + 28 + 23) x 1,38 = 91,3 s
+ * O2 recommandé : 122 s (bouteille 3, palmes 3). Ratio 0,75 < 0,75.
  */
 export const fosse = chartLevel({
   id: 'fosse', index: 3,
@@ -27,13 +27,13 @@ export const fosse = chartLevel({
   tagline: 'Plus bas, toutes les perles brillent. Certaines ont des dents.',
   world, relief, seed: 53,
   boat: { x: 1560 }, spawn: [1560, 56],
-  pressure: 1.34,
+  pressure: 1.38,
   darkness: { start: 350, full: 2100, max: 0.9 },
   recommended: { oxygen: 3, fins: 3 },
   unlock: { level: 'epaves', banked: 4500 },
   stars: [
     { id: 'fosse-relic', label: 'Rapporter la lanterne des veilleurs', type: 'relic', value: 1 },
-    { id: 'fosse-nohit', label: 'Remonter sans une égratignure', type: 'noHit', value: 1 },
+    { id: 'fosse-nohit', label: 'Rapporter 8 objets sans une égratignure', type: 'noHit', value: 8 },
     { id: 'fosse-score', label: 'Marquer 3 200 points en une plongée', type: 'score', value: 3200 }
   ],
   rocks: [
@@ -56,7 +56,7 @@ export const fosse = chartLevel({
       [2180, 1800, 'gold'], [470, 3130, 'black'], [1080, 3360, 'gold'], [1720, 3360, 'black'], [2210, 3140, 'black']
     ]),
     pearls: k.pearls([
-      [1560, 300, 'blue'], [1620, 560, 'blue'], [1800, 820, 'gold'], [1000, 850, 'gold'], [700, 1040, 'blue'], [560, 1360, 'gold'],
+      [1560, 300, 'blue'], [1620, 560, 'blue'], [1800, 760, 'gold'], [1000, 850, 'gold'], [700, 1040, 'blue'], [560, 1360, 'gold'],
       [1560, 1360, 'gold'], [2190, 1250, 'black'], [376, 1800, 'black'], [1900, 1700, 'gold'], [1960, 1960, 'gold'], [900, 2080, 'gold'],
       [2210, 2380, 'black'], [620, 2440, 'gold'], [1100, 2700, 'gold'], [1500, 2680, 'black'], [1980, 2760, 'gold'], [2000, 2960, 'gold'], [720, 2820, 'gold']
     ]),
@@ -65,7 +65,7 @@ export const fosse = chartLevel({
       [1000, 3340, ['treasure_crown', 'pearl_black'], 1.6], [2100, 3160, ['treasure_crown'], 1.6]
     ]),
     relic: k.relic(1570, 3330, 'relic_fosse'),
-    airPockets: k.airPockets([[1000, 860, 38, 26], [1560, 1380, 40, 28], [1000, 2040, 40, 28], [1540, 2610, 42, 30]]),
+    airPockets: k.airPockets([[1000, 860, 38, 17], [1560, 1380, 40, 19], [1000, 2040, 40, 19], [1540, 2610, 42, 20]]),
     currents: [
       { x: 2130, y: 1420, w: 130, h: 420, fx: 0, fy: 160, period: 12, active: 5, phase: 3 },
       { x: 420, y: 2040, w: 480, h: 760, fx: 0, fy: -190, period: 12, active: 5.5, phase: 0 }
@@ -86,8 +86,8 @@ export const fosse = chartLevel({
       goldenChest: [[1560, k.floor(1560, 1000)], [1000, k.floor(1000, 1560)], [1480, k.floor(1480, 2180)]]
     },
     signs: [
-      { x: 1400, y: 200, text: 'Une perle qui danse toute seule dans le noir n’est pas une perle.' },
-      { x: 1960, y: 960, text: 'Fente étroite : plus court, et habité.' }
+      { x: 1300, y: 200, text: 'Une perle qui danse toute seule dans le noir n’est pas une perle.' },
+      { x: 1960, y: 925, text: 'Fente étroite : plus court, et habité.' }
     ],
     props: k.props([
       ['bone', 1120, 3360, 1.6], ['bone', 1660, 3360, 1.5], ['bone', 1800, 3340, 1.3], ['glow_shroom', 640, 380, 1.5],

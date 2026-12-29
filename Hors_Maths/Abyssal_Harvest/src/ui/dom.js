@@ -113,6 +113,10 @@ export function panel({ title, onBack, aside, foot, className = '' }, ...content
     head, el('div', { class: 'panel__body' }, ...content), foot && el('footer', { class: 'panel__foot' }, foot));
 }
 
+/** Avertissement affiché quand l'appareil refuse d'enregistrer la partie. */
+export const saveWarning = (advice = '') => el('p', { class: 'unsaved', role: 'status' },
+  el('strong', { text: 'Sauvegarde impossible. ' }), `Ta partie sera perdue à la fermeture. ${advice}`);
+
 /** Bourse : pièce et solde. */
 export function purse(sprites, amount) {
   const value = el('span', { class: 'purse__value', text: number(amount) });

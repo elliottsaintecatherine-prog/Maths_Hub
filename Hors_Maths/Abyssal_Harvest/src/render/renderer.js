@@ -8,14 +8,19 @@ import { BIOMES, CONTRAST, FONTS, GRAIN, INK, LINE, LOOT, MOTION, OPACITY, PROPS
 import { TAU, clamp, disc, flat, hash, lerp, P, put, setLine } from './draw/shapes.js';
 import { createBackdrop, swell } from './draw/backdrop.js';
 import { createTerrain } from './draw/terrain.js';
-import { bakeDecor, bakeKelp, bakeSign, decorInfo, KELP_STEP } from './draw/decor.js';
+import { bakeDecor, bakeKelp, bakeSign, decorInfo, packKelp, KELP_STEP } from './draw/decor.js';
 import { createPose, drawDiver, drawDiverBurst } from './draw/diver.js';
 import { bakeFinish, bakeGasp, createTags } from './draw/juice.js';
+import { createClearance } from './draw/clearance.js';
+import { createPace } from './draw/pace.js';
 import { createTitle } from './draw/title.js';
 import { createLighting } from './lighting.js';
 import { createParticles, KIND } from './particles.js';
 
 const SIGN_FONT = `700 17px ${FONTS.body}`;
+const SIGN_FADE = 0.18;
+/** Image figée plus longtemps qu'un arrêt sur image : c'est une pause. */
+const PAUSED_AFTER = 0.2;
 const SHAKE_TIME = 0.25;
 const SHAKE_MAX = 6;
 const CAUSTIC_DASH = [16, 22, 7, 30, 24, 18];
@@ -49,6 +54,11 @@ export function createRenderer({ canvas, assets, sprites, bus, getSettings }) {
   let decor = [];
   let kelpParts = null, kelpDim = null;
   const signs = new Map();
+  /** Opacité courante des ardoises en vue. */
+  const signFade = new Map();
+  const clearance = createClearance(canvas);
+  const pace = createPace();
+  let measuredW = 0, still = 0;
   let clock = 0;               // temps du monde dessiné ; figé en pause et pendant un arrêt sur image
   let lastDive = null;
   let shake = 0, shakeForce = 0, flash = 0, flashTone = UI.danger, burst = 0;
@@ -134,7 +144,7 @@ export function createRenderer({ canvas, assets, sprites, bus, getSettings }) {
       const text = { goldfish: 'BANC DORÉ', updraft: 'COURANT ASCENDANT', goldenChest: 'COFFRE DORÉ' }[kind];
       if (text) tags.add(text, x, y - 60, 'gold');
     }),
-    bus.on(EVENTS.DIVE_START, () => resetEffects()),
+    bus.on(EVENTS.DIVE_START, () => { resetEffects(); clearance.invalidate(); }),
     bus.on(EVENTS.SETTINGS, () => signs.clear())
   ];
 
@@ -160,11 +170,22 @@ export function createRenderer({ canvas, assets, sprites, bus, getSettings }) {
 
   /* ---------------------------------------------------------------- Taille et niveau */
 
+  /** Taille réelle de l'écran ; la densité ne repart à neuf que si la largeur a changé (la barre d'adresse mobile, non). */
   function resize() {
+    const cssW = canvas.clientWidth || window.innerWidth;
+    if (Math.abs(cssW - measuredW) > 2) pace.restart(performance.now()); else pace.rest(performance.now());
+    measuredW = cssW;
+    clearance.invalidate();
+    applySize();
+  }
+
+  const screenDpr = () => clamp(window.devicePixelRatio || 1, 1, VIEW.maxDpr);
+
+  function applySize() {
     const cssW = Math.max(1, canvas.clientWidth || window.innerWidth), cssH = Math.max(1, canvas.clientHeight || window.innerHeight);
-    const dpr = clamp(window.devicePixelRatio || 1, 1, VIEW.maxDpr);
+    const dpr = pace.dpr(screenDpr());
     const ratio = cssW / cssH;
-    view.w = clamp(VIEW.height * ratio, VIEW.minWidth, VIEW.maxWidth);
+    view.w = clamp((cssH < VIEW.shortScreen ? VIEW.shortHeight : VIEW.height) * ratio, VIEW.minWidth, VIEW.maxWidth);
     view.h = view.w / ratio;
     const pw = Math.round(cssW * dpr), ph = Math.round(cssH * dpr);
     if (canvas.width !== pw || canvas.height !== ph) { canvas.width = pw; canvas.height = ph; }
@@ -181,7 +202,15 @@ export function createRenderer({ canvas, assets, sprites, bus, getSettings }) {
     if (level) bakeLevel();
   }
 
+  /** Mesure du rythme, au tout début de l'image : la toile redimensionnée est repeinte aussitôt, donc sans clignoter. */
+  function keepPace(frozen) {
+    if (pace.tick(performance.now(), frozen, screenDpr())) applySize();
+  }
+
   function setLevel(next) {
+    pace.rest(performance.now());
+    signFade.clear();
+    clearance.invalidate();
     level = next;
     env.biome = next.id;
     backdrop.setLevel(next);
@@ -197,7 +226,7 @@ export function createRenderer({ canvas, assets, sprites, bus, getSettings }) {
 
   function bakeLevel() {
     sprites.warm(level);
-    const res = clamp(scale, 1, 2.5);
+    const res = clamp(scale, 0.6, 2.5);
     const images = new Map();
     decor = level.decor.map((d, i) => {
       const s = Math.max(0.4, Math.round(d.scale * 5) / 5), key = `${d.kind}:${s}`;
@@ -209,8 +238,8 @@ export function createRenderer({ canvas, assets, sprites, bus, getSettings }) {
         hw: info.box[0] * s + 10, h: info.box[1] * s + 10, light: info.light ?? null, scale: s
       };
     });
-    kelpParts = level.kelp.length ? bakeKelp(level.id, res) : null;
-    kelpDim = kelpParts && bakeKelp(level.id, res, true);
+    kelpParts = level.kelp.length ? packKelp(bakeKelp(level.id, res), res) : null;
+    kelpDim = kelpParts && packKelp(bakeKelp(level.id, res, true), res);
   }
 
   /** Pente de la surface sous un décor, pour l'y coucher ; 0 s'il ne repose sur rien. */
@@ -255,21 +284,28 @@ export function createRenderer({ canvas, assets, sprites, bus, getSettings }) {
       if (own !== rank || s.x < camX - 110 || s.x > camX + view.w + 110 || s.y < camY || s.y - s.h - 50 > camY + view.h) continue;
       const n = Math.max(2, Math.round(s.h / KELP_STEP));
       const step = s.h / n, phase = (env.t * TAU) / MOTION.sway + s.x * 0.011, bend = env.calm ? s.sway * 0.3 : s.sway;
+      const set = rank ? kelpParts : kelpDim, close = Math.abs(s.x - px) < 90;
       let prev = 0;
-      for (let i = 0; i < n; i++) {
-        const u = (i + 1) / n, y = s.y - i * step;
-        let next = bend * u * (1.3 * Math.sin(phase - i * 0.42) + 0.5 * Math.sin(phase * 1.7 - i * 0.7));
-        const dx = s.x + next - px, dy = y - step - py;
-        if (dx > -54 && dx < 54 && dy > -70 && dy < 70) next += (dx < 0 ? -1 : 1) * (54 - Math.abs(dx)) * 0.42 * (1 - Math.abs(dy) / 70);
-        if (y > camY - 60 && y - step - 40 < camY + view.h) {
-          const part = (rank ? kelpParts : kelpDim)[i === n - 1 ? 4 : (i + k) % 4];
+      for (let i = 0; i < n;) {
+        const y = s.y - i * step;
+        // Deux segments d'un coup, sauf la pointe et l'endroit où le plongeur écarte la tige.
+        const two = i % 2 === 0 && i + 2 < n && !(close && y > py - 90 && y - 2 * step < py + 90);
+        const j = i + (two ? 1 : 0), size = two ? 2 * step : step;
+        let next = bend * ((j + 1) / n) * (1.3 * Math.sin(phase - j * 0.42) + 0.5 * Math.sin(phase * 1.7 - j * 0.7));
+        if (close) {
+          const dx = s.x + next - px, dy = y - size - py;
+          if (dx > -54 && dx < 54 && dy > -70 && dy < 70) next += (dx < 0 ? -1 : 1) * (54 - Math.abs(dx)) * 0.42 * (1 - Math.abs(dy) / 70);
+        }
+        if (y > camY - 60 && y - size - 40 < camY + view.h) {
+          const part = i === n - 1 ? set.single[4] : (two ? set.pairs : set.single)[(i + k) % 4];
           g.save();
           g.translate(s.x + prev, y);
-          g.transform((k + (i >> 2)) % 2 ? 1 : -1, 0, -(next - prev) / step, step / KELP_STEP, 0, 0);
+          g.transform((k + (i >> 2)) % 2 ? 1 : -1, 0, -(next - prev) / size, step / KELP_STEP, 0, 0);
           put(g, part);
           g.restore();
         }
         prev = next;
+        i = j + 1;
       }
     }
   }
@@ -300,12 +336,22 @@ export function createRenderer({ canvas, assets, sprites, bus, getSettings }) {
     return text.replace(/\{(move|dash|act|drop)\}/g, (_, name) => keys[name]);
   }
 
-  function drawSigns() {
+  /** Une ardoise qui passe sous un instrument ou la boussole s'efface en fondu ; ailleurs, elle est entière. */
+  function drawSigns(frameDt) {
     for (const s of level.signs) {
-      if (!seen(s.x, s.y, 170)) continue;
+      if (!seen(s.x, s.y, 170)) { signFade.delete(s); continue; }
       let img = signs.get(s);
-      if (!img) signs.set(s, (img = bakeSign(keysOf(s.text), clamp(scale, 1, 3), SIGN_FONT)));
+      if (!img) signs.set(s, (img = bakeSign(keysOf(s.text), clamp(scale, 0.6, 3), SIGN_FONT)));
+      const x = s.x - camX, y = s.y - camY, hw = img.worldWidth / 2 - 8, hh = ((img.worldWidth * img.h) / img.w - 80) / 2;
+      const q = dial.size;
+      const hidden = clearance.covers(x - hw, y - hh, x + hw, y + hh)
+        || (dial.on && dial.show > 0 && Math.abs(x - dial.x) < hw + 30 * q && y - hh < dial.y + 52 * q && y + hh > dial.y - 36 * q);
+      const before = signFade.get(s) ?? (hidden ? 0 : 1);
+      const fade = clamp(before + (hidden ? -frameDt : frameDt) / SIGN_FADE, 0, 1);
+      if (fade !== before || !signFade.has(s)) signFade.set(s, fade);
+      if (fade <= 0) continue;
       g.save();
+      g.globalAlpha = fade;
       g.translate(s.x, s.y + (env.calm ? 0 : 3 * Math.sin(env.t * 1.1 + s.x)));
       g.rotate(env.calm ? 0 : 0.018 * Math.sin(env.t * 0.8 + s.x));
       put(g, img);
@@ -423,10 +469,33 @@ export function createRenderer({ canvas, assets, sprites, bus, getSettings }) {
 
   /* ---------------------------------------------------------------- Boussole */
 
-  function drawCompass(dive, px, py) {
-    const bx = level.boat.x, top = camY + 20;
-    if (dive.over || (camY < 40 && bx > camX + 40 && bx < camX + view.w - 40)) return;
-    const dx = bx - px, dy = -py, d = Math.hypot(dx, dy) || 1;
+  /** Position tenue d'une image à l'autre ; `show` rétrécit le cadran le temps d'un saut au-dessus d'un instrument. */
+  const dial = { x: 0, y: 0, show: 0, size: 1, on: false };
+
+  /** Choisit la place du cadran, hors du HUD et des boutons tactiles, avant que les ardoises ne soient peintes. */
+  function aimCompass(dive, px, py, frameDt) {
+    const bx = level.boat.x;
+    dial.on = !dive.over && !(camY < 40 && bx > camX + 40 && bx < camX + view.w - 40);
+    if (!dial.on) { dial.show = 0; return; }
+    // Sur un petit écran, la vue est réduite : le cadran grossit pour rester lisible.
+    const css = (canvas.clientWidth || view.w) / view.w, k = clamp(20 / (24 * css), 1, 1.7);
+    const rx = 38 * k, up = 37 * k, down = 52 * k, want = clamp(bx - camX, 0, view.w);
+    const spot = clearance.place(view, want, rx, up, down, px - camX, py - camY, 46);
+    if (!spot.found) { dial.show = 0; return; }
+    dial.size = k;
+    if (dial.show <= 0) { dial.x = spot.x; dial.y = spot.y; }
+    // Petite dérive : on suit. Saut : on efface, puis on réapparaît à la nouvelle place, sans traverser le HUD.
+    const near = Math.abs(spot.x - dial.x) < 40 && Math.abs(spot.y - dial.y) < 30;
+    const better = !clearance.free(dial.x, dial.y, rx, up, down) || Math.abs(dial.x - want) + dial.y * 1.4 > Math.abs(spot.x - want) + spot.y * 1.4 + 60;
+    if (near) { dial.x = spot.x; dial.y = spot.y; }
+    if (near || !better) dial.show = Math.min(1, dial.show + frameDt * 8);
+    else if (!clearance.free(dial.x, dial.y, rx, up, down)) dial.show = 0;
+    else dial.show = Math.max(0, dial.show - frameDt * 10);
+  }
+
+  function drawCompass(px, py) {
+    if (!dial.on) return;
+    const dx = level.boat.x - px, dy = -py, d = Math.hypot(dx, dy) || 1;
     // Fil en pointillé, seulement près du plongeur.
     const l = Math.min(150, d - 60);
     if (l > 50) {
@@ -435,11 +504,16 @@ export function createRenderer({ canvas, assets, sprites, bus, getSettings }) {
       g.beginPath(); g.moveTo(px + (dx / d) * 52, py + (dy / d) * 52); g.lineTo(px + (dx / d) * l, py + (dy / d) * l); g.stroke();
       g.setLineDash(SOLID); g.lineDashOffset = 0; g.globalAlpha = 1;
     }
-    // Cadran : reste sur le bord haut, hors des instruments du HUD.
-    const side = view.w > 760 ? 330 : 150;
-    const x = clamp(bx, camX + side, camX + view.w - side), y = top + 28;
+    if (dial.show <= 0.02) return;
     g.save();
-    g.translate(x, y);
+    g.translate(camX + dial.x, camY + dial.y);
+    g.scale(dial.size * dial.show, dial.size * dial.show);
+    if (py > PX_PER_M * 4) {
+      g.font = `700 15px ${FONTS.numeric}`; g.textAlign = 'center'; g.textBaseline = 'middle';
+      const text = distanceLabel(d);
+      setLine(g, UI.ink, 4); g.strokeText(text, 0, 40);
+      g.fillStyle = UI.paper; g.fillText(text, 0, 40);
+    }
     disc(g, 0, 0, 24, UI.brass, UI.ink, 3);
     disc(g, 0, 0, 18, UI.paper, UI.ink, 1.75);
     g.fillStyle = PROPS.boat.base; g.fill(P('M-9,2 L9,2 C8,7 5,8 3,8 L-5,8 C-8,8 -9,5 -9,2 Z'));
@@ -447,12 +521,6 @@ export function createRenderer({ canvas, assets, sprites, bus, getSettings }) {
     g.rotate(Math.atan2(dy, dx));
     flat(g, P('M35,0 L23,-8 L26,0 L23,8 Z'), UI.dangerLight, UI.ink, 2.4);
     g.restore();
-    if (py > PX_PER_M * 4) {
-      g.font = `700 15px ${FONTS.numeric}`; g.textAlign = 'center'; g.textBaseline = 'middle';
-      const label = distanceLabel(d);
-      setLine(g, UI.ink, 4); g.strokeText(label, x, y + 40);
-      g.fillStyle = UI.paper; g.fillText(label, x, y + 40);
-    }
   }
   let labelValue = -1, labelText = '';
   function distanceLabel(d) {
@@ -470,6 +538,9 @@ export function createRenderer({ canvas, assets, sprites, bus, getSettings }) {
     const now = dive.over ? clock + frameDt : Math.max(clock, dive.time + (alpha - 1) * LOOP.step);
     const dt = clamp(now - clock, 0, LOOP.maxFrame);
     clock = now;
+    still = dt > 0 ? 0 : still + frameDt;
+    keepPace(still > PAUSED_AFTER);
+    clearance.refresh(view);
     env.t = clock; env.a = alpha; env.calm = calm();
 
     const { camera, player, stats } = dive;
@@ -491,6 +562,7 @@ export function createRenderer({ canvas, assets, sprites, bus, getSettings }) {
     flash = Math.max(0, flash - frameDt * 2.2);
     burst = Math.max(0, burst - frameDt);
     lighting.reset();
+    aimCompass(dive, px, py, frameDt);
 
     // Repère écran : fond
     g.setTransform(scale, 0, 0, scale, 0, 0);
@@ -514,7 +586,7 @@ export function createRenderer({ canvas, assets, sprites, bus, getSettings }) {
     drawKelp(0, px, py);
     drawKelp(1, px, py);
     drawDecor(true);
-    drawSigns();
+    drawSigns(frameDt);
     each(dive.airPockets, 90, paintPocket);
     each(dive.vents, 900, paintVentJet);
     each(dive.clams, 80, paintClam);
@@ -550,7 +622,7 @@ export function createRenderer({ canvas, assets, sprites, bus, getSettings }) {
     g.setTransform(scale, 0, 0, scale, 0, 0);
     backdrop.foreground(g, cx, cy, w, h);
     toWorld();
-    drawCompass(dive, px, py);
+    drawCompass(px, py);
     tags.draw(g, cx, cx + w, cy);
     drawOverlays(dive);
   }
@@ -588,6 +660,7 @@ export function createRenderer({ canvas, assets, sprites, bus, getSettings }) {
   return {
     view, resize, setLevel, render,
     renderTitle(time, frameDt) {
+      keepPace(false);
       g.setTransform(scale, 0, 0, scale, 0, 0);
       g.globalAlpha = 1;
       title.draw(g, time, frameDt, calm());

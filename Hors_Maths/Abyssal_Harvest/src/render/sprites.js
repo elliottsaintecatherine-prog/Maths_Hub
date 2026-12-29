@@ -171,7 +171,7 @@ export function createSprites({ assets }) {
   const api = {
     /** Densité de cuisson, fixée par le renderer. */
     setResolution(scale) {
-      const next = clamp(scale, 1, 3);
+      const next = clamp(scale, 0.6, 3);
       if (Math.abs(next - res) < 0.05) return;
       res = next;
       api.flush();
@@ -453,6 +453,7 @@ export function createSprites({ assets }) {
         g.scale(e.facing < 0 ? -1 : 1, 1);
         g.rotate(uprightAngle(e.angle, e.facing, e.kind === 'leviathan' ? 1 : 1.2));
         if (e.kind === 'moray') {
+          if (e.state === 'alert' || e.state === 'chase') beasts.drawMorayMaw(g, ink);
           disc(g, 11, -8, 4.2, c.eye, ink, 2.2); disc(g, 12.6, -7.6, 1.7, ink);
         } else {
           g.translate(76, 0);

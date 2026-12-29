@@ -1000,14 +1000,16 @@ def draw_anglerfish(s):
 def draw_jellyfish(s):
     c = THEME['CREATURES']['jellyfish']
     skin = tones(c['shade'], c['body'], c['light'], t1=0.2, t2=0.95, bias=0.06)
-    pale = tones(mix(c['accent'], c['body'], 0.45), c['accent'])
-    back = flat(mix(c['accent'], c['body'], 0.45))
-    # Filaments : deux derrière, trois devant.
-    s.part(ribbon([(-9, 6), (-13, -4), (-7, -13), (-12, -22), (-8, -29)], [5, 5, 4.4, 3.4, 1.6]), back, 0)
-    s.part(ribbon([(10, 6), (8, -4), (13, -12), (8, -20), (12, -27)], [5, 5, 4.4, 3.4, 1.6]), back, 0)
-    s.part(ribbon([(-17, 8), (-20, -2), (-15, -10), (-19, -18), (-17, -23)], [5, 5.4, 4.6, 3.4, 1.6]), pale, 0.7)
-    s.part(ribbon([(1, 6), (-3, -6), (3, -15), (-2, -24), (2, -32)], [5.6, 6.2, 5.4, 4, 1.6]), pale, 0.7)
-    s.part(ribbon([(17, 8), (20, -1), (15, -9), (20, -17), (18, -25)], [5, 5.4, 4.6, 3.4, 1.6]), pale, 0.7)
+    # Filaments crème en aplat, sans ton d'ombre : bord d'encre posé ici, car le contour
+    # automatique mangerait les deux tiers d'un ruban aussi fin.
+    for line in ([(-8, 6), (-11, -4), (-6, -13), (-10.5, -22), (-8, -29.5)],
+                 [(9.5, 6), (6.5, -4), (11.5, -13), (7, -21), (9.5, -29)],
+                 [(-17, 8), (-20, -1), (-15.5, -9.5), (-19.5, -18), (-17, -24.5)],
+                 [(1, 6), (-2.5, -6), (2.5, -15), (-1.5, -24), (0.8, -31.6)],
+                 [(17, 8), (15.5, -2), (20.5, -10), (16.5, -18), (19, -25.5)]):
+        widths = [3.8, 4, 3.8, 3.4, 2.4]
+        s.rope(line, [w + 3.6 for w in widths])
+        s.rope(line, widths, c['accent'])
     # Dessous de cloche.
     s.part(curve([(-19, 9, 1), (0, 12), (20, 9, 1), (14, 3.6), (0, 2.2), (-13, 3.6)]), flat(c['shade']), 0)
     # Bonnet, penché, à six pointes.

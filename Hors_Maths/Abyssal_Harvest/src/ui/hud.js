@@ -41,8 +41,11 @@ function gauge() {
   return { node, level, pivot };
 }
 
-/** Petit cadran de recharge, avec l'icône au centre et la touche dessous. */
-function cooldown(sprites, id, label, key) {
+/**
+ * Petit cadran de recharge, avec l'icône au centre et la touche dessous.
+ * `thumb` : bouton tactile qui remplace le cadran sur téléphone et porte la même jauge.
+ */
+function cooldown(sprites, id, label, key, thumb) {
   const ring = svg('circle', { cx: 26, cy: 26, r: 21, class: 'dial__ring', pathLength: '100', 'stroke-dasharray': '100 200', transform: 'rotate(-90 26 26)' });
   const face = el('span', { class: 'dial__icon' }, icon(sprites, id, 30));
   const node = el('div', { class: 'dial' },
@@ -61,6 +64,8 @@ function cooldown(sprites, id, label, key) {
       if (step === 100 && shown >= 0) node.classList.add('is-ready'); else if (step < 100) node.classList.remove('is-ready');
       node.classList.toggle('is-off', step < 100);
       ring.setAttribute('stroke-dasharray', `${step} 200`);
+      thumb?.style.setProperty('--ready', `${step}%`);
+      thumb?.classList.toggle('is-off', step < 100);
       shown = step;
     }
   };
@@ -117,6 +122,8 @@ export function createHud({ root, toastRoot, bus, sprites, getSettings }) {
     node.classList.add(name);
   }
 
+  const thumb = (name) => root.parentElement?.querySelector(`[data-press="${name}"]`);
+
   function build() {
     const dial = gauge();
     const airValue = el('strong', { class: 'air__value' });
@@ -126,7 +133,7 @@ export function createHud({ root, toastRoot, bus, sprites, getSettings }) {
     const comboValue = el('strong');
     const comboPips = Array.from({ length: 3 }, () => el('span', { class: 'rivet' }));
     const combo = el('div', { class: 'plate combo', hidden: true }, el('span', { text: 'Combo' }), comboValue, el('span', { class: 'rivets' }, comboPips));
-    const warning = el('p', { class: 'air__warning', text: 'Remontez', hidden: true });
+    const warning = el('p', { class: 'air__warning', text: 'Remonte', hidden: true });
     const depth = el('strong', { class: 'depth__value' });
     const pressure = el('span', { class: 'depth__pressure' });
     const netValue = el('strong');
@@ -137,15 +144,13 @@ export function createHud({ root, toastRoot, bus, sprites, getSettings }) {
       el('div', { class: 'net__line' }, el('span', { class: 'meter' }, netFill), netWeight));
     const board = el('div', { class: 'plate board' },
       el('div', { class: 'depth' }, depth, el('span', { class: 'depth__unit', text: 'm' }), pressure), net);
-    const dash = cooldown(sprites, 'fins', 'Élan', 'Espace');
-    const gear = cooldown(sprites, 'harpoon', 'Outil', 'E');
-    const depositFill = el('span', { class: 'meter__fill' });
-    const deposit = el('div', { class: 'plate deposit', hidden: true }, el('span', { text: 'Dépôt au bateau' }), el('span', { class: 'meter' }, depositFill));
+    const dash = cooldown(sprites, 'fins', 'Élan', 'Espace', thumb('dash'));
+    const gear = cooldown(sprites, 'harpoon', 'Outil', 'E', thumb('action'));
     root.replaceChildren(
       el('div', { class: 'hud__left' }, air, el('div', { class: 'hud__vitals' }, hearts, combo, warning)),
-      deposit, board,
+      board,
       el('div', { class: 'hud__dials' }, dash.node, gear.node));
-    return { dial, air, airValue, airWord, warning, hearts, combo, comboValue, comboPips, depth, pressure, net, netValue, netWeight, netFill, dash, gear, deposit, depositFill };
+    return { dial, air, airValue, airWord, warning, hearts, combo, comboValue, comboPips, depth, pressure, net, netValue, netWeight, netFill, dash, gear };
   }
 
   function drawHearts(hp, hpMax) {
@@ -159,6 +164,7 @@ export function createHud({ root, toastRoot, bus, sprites, getSettings }) {
 
   offs.push(
     bus.on(EVENTS.ACHIEVEMENT, ({ name, description }) => toasts.push({ name, description })),
+    bus.on(EVENTS.SETTINGS, ({ settings }) => root.classList.toggle('is-calm', settings.reducedMotion)),
     bus.on(EVENTS.NET_FULL, () => { if (ui && !root.hidden) replay(ui.net, 'is-refused'); })
   );
 
@@ -211,12 +217,6 @@ export function createHud({ root, toastRoot, bus, sprites, getSettings }) {
       ui.dash.set(s.dashReady);
       ui.gear.set(s.gearReady);
       if (changed('gear', s.gear)) ui.gear.face.replaceChildren(icon(sprites, s.gear, 30));
-
-      const hold = Math.round(s.boatHold * 40) / 40;
-      if (changed('hold', hold)) {
-        ui.deposit.hidden = hold <= 0;
-        ui.depositFill.style.transform = `scaleX(${hold})`;
-      }
     },
 
     destroy() {

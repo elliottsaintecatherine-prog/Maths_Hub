@@ -13,8 +13,8 @@ export const LEADERBOARD_TIMEOUT_MS = 5000;
 export const SAVE_KEY = 'abyssal-harvest:save';
 export const SAVE_SCHEMA = 1;
 
-/** Hauteur logique visible ; la largeur suit le ratio de l'écran, bornée. */
-export const VIEW = Object.freeze({ height: 720, minWidth: 480, maxWidth: 1600, maxDpr: 2 });
+/** Hauteur logique visible ; la largeur suit le ratio de l'écran, bornée. Téléphone couché : vue rapprochée, plus lisible. */
+export const VIEW = Object.freeze({ height: 720, shortHeight: 540, shortScreen: 500, minWidth: 480, maxWidth: 1600, maxDpr: 2 });
 
 export const LOOP = Object.freeze({ step: 1 / 60, maxFrame: 0.05, maxSubSteps: 4 });
 

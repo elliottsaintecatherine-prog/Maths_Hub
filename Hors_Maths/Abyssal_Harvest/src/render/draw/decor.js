@@ -1,7 +1,7 @@
 /** Décor et flore : dessins cuits une fois, ancrés au centre du dessous. Aucun ne blesse : formes rondes ou molles. */
 import { BIOMES, PROPS, OPACITY, alpha, mix, shade } from '../theme.js';
 import { createRng } from '../../core/rng.js';
-import { TAU, P, cel, flat, disc, strokeP, setLine, hatch, speckle, bakeImage, clamp } from './shapes.js';
+import { TAU, P, cel, flat, disc, strokeP, setLine, hatch, speckle, bakeImage, clamp, put, trimImage } from './shapes.js';
 
 const tones = (base, ink) => ({ base, shade: shade(base, -0.32), light: shade(base, 0.38), ink });
 
@@ -331,6 +331,19 @@ export function bakeKelp(biome, res, back = false) {
     }));
   }
   return list;
+}
+
+/**
+ * Les mêmes segments, prêts pour le jeu : marges coupées, et assemblés deux par deux.
+ * pairs[v] = segments v et v + 1 superposés : deux fois moins de poses et moins de recouvrement.
+ */
+export function packKelp(parts, res) {
+  const pairs = [0, 1, 2, 3].map((v) => trimImage(bakeImage(116, 110 + KELP_STEP, 58, 84 + KELP_STEP, res, (g) => {
+    put(g, parts[v]);
+    g.translate(0, -KELP_STEP);
+    put(g, parts[(v + 1) % 4]);
+  })));
+  return { single: parts.map(trimImage), pairs };
 }
 
 /** Texte d'ardoise, coupé en lignes. */

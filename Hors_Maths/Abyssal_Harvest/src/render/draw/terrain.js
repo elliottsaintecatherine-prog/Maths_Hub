@@ -289,6 +289,8 @@ function paint(g, s, x, y, w, h) {
 export function createTerrain() {
   let shapes = [];
   let res = 1, side = PIXELS;
+  /** Densité des tuiles égale à celle de l'écran : elles se posent en pixels entiers. */
+  let exact = true;
   /** @type {Map<number, {canvas: HTMLCanvasElement|null, used: number}>} */
   const tiles = new Map();
   const spare = [];
@@ -345,8 +347,9 @@ export function createTerrain() {
     },
     runs: [],
     setResolution(scale) {
-      const next = clamp(scale, 0.75, 2);
-      if (Math.abs(next - res) < 0.01) return;
+      exact = scale <= 2 && scale >= 0.5;
+      const next = clamp(scale, 0.5, 2);
+      if (Math.abs(next - res) < 1e-4) return;
       res = next;
       side = PIXELS / res;
       clear();
@@ -367,6 +370,7 @@ export function createTerrain() {
       fresh = null;
     },
     draw(g, x, y, w, h, vx, vy) {
+      if (exact) { g.save(); g.setTransform(1, 0, 0, 1, 0, 0); }
       frame++;
       let built = false;
       const i0 = Math.floor(x / side), i1 = Math.floor((x + w) / side), j0 = Math.floor(y / side), j1 = Math.floor((y + h) / side);
@@ -374,8 +378,11 @@ export function createTerrain() {
         let t = tiles.get(keyOf(i, j));
         if (!t) { t = build(i, j); built = true; }
         t.used = frame;
-        if (t.canvas) g.drawImage(t.canvas, i * side, j * side, side, side);
+        if (!t.canvas) continue;
+        if (exact) g.drawImage(t.canvas, Math.round(i * PIXELS - x * res), Math.round(j * PIXELS - y * res));
+        else g.drawImage(t.canvas, i * side, j * side, side, side);
       }
+      if (exact) g.restore();
       // Une tuile d'avance par image : d'abord dans le sens du mouvement, puis tout le tour, coins compris.
       if (!built) {
         const di = vx >= 0 ? i1 + 1 : i0 - 1, dj = vy >= 0 ? j1 + 1 : j0 - 1;

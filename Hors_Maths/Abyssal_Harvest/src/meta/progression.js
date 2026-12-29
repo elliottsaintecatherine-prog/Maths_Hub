@@ -30,7 +30,22 @@ export function createProgression({ storage, bus, catalog = CATALOG }) {
   /** Une même plongée ne se crédite qu'une fois. */
   const applied = new WeakMap();
 
-  const persist = () => storage.save(save);
+  /** Faux dès qu'un enregistrement échoue : la partie ne survivrait pas à la fermeture. */
+  let saved = storage.available;
+  const reloadListeners = new Set();
+
+  const persist = () => { saved = storage.save(save); };
+  /** Un autre onglet a pu avancer : on repart toujours de la dernière sauvegarde avant de la modifier. */
+  function sync() {
+    if (!storage.changedElsewhere()) return false;
+    save = storage.load();
+    return true;
+  }
+  const unwatch = storage.watch(() => {
+    if (!sync()) return;
+    bus.emit(EVENTS.SETTINGS, { settings: save.settings });
+    for (const fn of reloadListeners) fn();
+  });
   const upgrade = (id) => catalog.upgrades.find((u) => u.id === id);
   const level = (id) => catalog.levels.find((l) => l.id === id);
 
@@ -102,12 +117,16 @@ export function createProgression({ storage, bus, catalog = CATALOG }) {
 
   return {
     get save() { return save; },
+    get saved() { return saved; },
+    /** `fn` est appelée quand la sauvegarde vient d'être relue depuis un autre onglet. */
+    onReload(fn) { reloadListeners.add(fn); return () => reloadListeners.delete(fn); },
     costOf,
     unlockProgress,
     isUnlocked,
     stats: () => computeStats(save.upgrades),
 
     buy(id) {
+      sync();
       const cost = costOf(id);
       if (cost === null || save.gold < cost) return false;
       save.gold -= cost;
@@ -120,24 +139,28 @@ export function createProgression({ storage, bus, catalog = CATALOG }) {
     },
 
     setGear(id) {
+      sync();
       if (!GEAR_IDS.includes(id) || save.gear === id) return;
       save.gear = id;
       persist();
     },
 
     setSettings(patch) {
+      sync();
       save.settings = cleanSettings(patch, save.settings);
       persist();
       bus.emit(EVENTS.SETTINGS, { settings: save.settings });
     },
 
     setPseudo(text) {
+      sync();
       save.pseudo = cleanPseudo(text);
       persist();
     },
 
     /** Appelé par le classement quand le serveur a accepté un score. */
     markSent(score) {
+      sync();
       save.record.sent = Math.min(save.record.best, Math.max(save.record.sent, score));
       persist();
     },
@@ -145,6 +168,7 @@ export function createProgression({ storage, bus, catalog = CATALOG }) {
     /** @param {import('../core/types.js').DiveResult} result */
     applyResult(result) {
       if (applied.has(result)) return applied.get(result);
+      sync();
       const definition = level(result.levelId);
       const lockedBefore = catalog.levels.filter((l) => !isUnlocked(l.id)).map((l) => l.id);
       addStats(result);
@@ -176,6 +200,8 @@ export function createProgression({ storage, bus, catalog = CATALOG }) {
       save.settings = settings;
       persist();
       bus.emit(EVENTS.SETTINGS, { settings });
-    }
+    },
+
+    destroy() { unwatch(); reloadListeners.clear(); }
   };
 }

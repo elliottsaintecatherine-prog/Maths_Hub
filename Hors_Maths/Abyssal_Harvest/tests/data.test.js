@@ -119,6 +119,7 @@ for (const level of LEVELS) {
     assert.equal(new Set(level.stars.map((s) => s.type)).size, 3, 'trois types d’étoiles');
     for (const star of level.stars) {
       assert.ok(['score', 'relic', 'items', 'noHit', 'combo'].includes(star.type) && star.label && star.value > 0);
+      if (star.type === 'noHit') assert.ok(star.value >= 6 && star.label.includes(`${star.value} objets`), 'sans coup : minimum d’objets annoncé');
     }
     const inWorld = (x, y) => isNumber(x, y) && x >= 0 && x <= world.width && y >= 0 && y <= world.depth;
     for (const key of LISTS.filter((k) => k !== 'solids')) {
@@ -196,6 +197,32 @@ for (const level of LEVELS) {
     const treasures = [...level.clams, ...level.chests, level.relic, ...level.eventSpots.goldenChest.map(([x, y]) => ({ x, y }))];
     treasures.forEach((a, i) => treasures.slice(i + 1).forEach((b) =>
       assert.ok(Math.hypot(a.x - b.x, a.y - b.y) > 60, `butin superposé en ${a.x}, ${a.y}`)));
+  });
+
+  test(`${level.id} : ardoises et relique lisibles`, () => {
+    const near = (a, b, w, h) => Math.abs(a.x - b.x) < w && Math.abs(a.y - b.y) < h;
+    const loot = lootOf(level);
+    level.signs.forEach((sign, i) => {
+      const name = `ardoise ${sign.x}, ${sign.y}`;
+      for (const other of level.signs.slice(i + 1)) assert.ok(!near(sign, other, 240, 135), `${name} touche ${other.x}, ${other.y}`);
+      for (const l of loot) assert.ok(!near(sign, l, 240, 135), `${name} : ${l.tag} ${l.x}, ${l.y}`);
+      // Panneau, flotteur et lest compris : demi-largeur 125, de -90 à +75.
+      for (let dx = -125; dx <= 125; dx += 25) for (let dy = -90; dy <= 75; dy += 15) assert.ok(gap(sign.x + dx, sign.y + dy) > 0, `${name} dans la roche`);
+      for (const { kind, path } of level.creatures) {
+        for (let k = 0; k < (path.length > 2 ? path.length : 1); k++) {
+          const [a, b] = [path[k], path[(k + 1) % path.length]];
+          for (let t = 0; t <= 1; t += 0.05) {
+            const spot = { x: a[0] + (b[0] - a[0]) * t, y: a[1] + (b[1] - a[1]) * t };
+            assert.ok(!near(sign, spot, 125 + Math.min(40, BODY[kind]), 75 + Math.min(40, BODY[kind])), `${name} masquée par ${kind}`);
+          }
+        }
+      }
+    });
+    for (const k of level.kelp) {
+      const covers = Math.abs(k.x - level.relic.x) < 70 && k.y - k.h < level.relic.y + 30 && k.y > level.relic.y - 30;
+      assert.ok(!covers, `kelp ${k.x} devant la relique`);
+      for (const sign of level.signs) assert.ok(Math.abs(k.x - sign.x) > 125 || k.y - k.h > sign.y + 40, `kelp ${k.x} devant l’ardoise ${sign.x}`);
+    }
   });
 
   test(`${level.id} : patrouilles et lieux d’événements dégagés`, () => {
@@ -369,9 +396,23 @@ test('succès : ids uniques, tests purs qui tolèrent les champs absents', () =>
   };
   const items = Array.from({ length: 9 }, () => ({ itemId: 'treasure_coins', weight: 3 }));
   const result = { outcome: 'banked', items, tally: { hits: 0, ballast: 1 }, bestCombo: 5, maxDepth: 4600 };
+  const lost = { ...result, outcome: 'drowned' };
   const frozen = JSON.stringify([everything, result]);
-  for (const { id, test: check } of ACHIEVEMENTS) assert.equal(check(everything, result), true, id);
+  for (const { id, test: check } of ACHIEVEMENTS) assert.equal(check(everything, id === 'sea_takes' ? lost : result), true, id);
   assert.equal(JSON.stringify([everything, result]), frozen, 'aucune mutation');
+});
+
+test('succès : un filet vide ne compte ni comme un butin ni comme une perte', () => {
+  const check = (id, ...args) => ACHIEVEMENTS.find((a) => a.id === id).test(...args);
+  const save = { stats: { dives: 3, banked: 2, lost: 1 } };
+  const pearl = [{ itemId: 'pearl_white', weight: 1 }];
+  for (const outcome of ['banked', 'drowned', 'killed', 'abandoned']) {
+    assert.equal(check('first_haul', save, { outcome, items: [] }), false);
+    assert.equal(check('sea_takes', save, { outcome, items: [] }), false);
+    assert.equal(check('first_haul', save, { outcome, items: pearl }), outcome === 'banked');
+    assert.equal(check('sea_takes', save, { outcome, items: pearl }), outcome === 'drowned' || outcome === 'killed');
+  }
+  assert.equal(check('first_haul', save, null) || check('sea_takes', save, null), false);
 });
 
 test('textes : typographie française, sans tiret cadratin', () => {
@@ -384,5 +425,7 @@ test('textes : typographie française, sans tiret cadratin', () => {
     assert.doesNotMatch(text, /[—–'"]/, text);
     assert.doesNotMatch(text, /\S[?!;:»]/u, text);
     assert.doesNotMatch(text, / {2}/, text);
+    assert.doesNotMatch(text, /\bx\d/, `« × » attendu : ${text}`);
+    assert.doesNotMatch(text, /\b(vous|votre|vos)\b|(?<!\p{L})(?!nez|assez|chez)\p{L}+ez\b/iu, `tutoiement attendu : ${text}`);
   }
 });

@@ -44,8 +44,8 @@ export function createBackdrop() {
     if (!set) {
       const r = planeRes;
       set = { far: bakePlane(id, 0, r), mid: bakePlane(id, 1, r), near: bakeNear(id, 1), skyline: bakeSkyline(id, Math.min(res, 1.5)), cloud: bakeCloud(id, Math.min(res, 1.5)) };
-      // Deux biomes au plus en mémoire.
-      if (cache.size >= 2) cache.delete(cache.keys().next().value);
+      // Deux biomes au plus en mémoire, un seul quand les tuiles sont lourdes.
+      while (cache.size >= (planeRes > 1.25 ? 1 : 2)) cache.delete(cache.keys().next().value);
       cache.set(key, set);
     }
     ({ far, mid, near, skyline, cloud } = set);
@@ -56,11 +56,18 @@ export function createBackdrop() {
     const k = res / planeRes, pw = (img.width * k) / res, ph = (img.height * k) / res;
     const snap = (v) => Math.round(v * res) / res;
     const sx = -snap(((ox % pw) + pw) % pw), sy = -snap(((oy % ph) + ph) % ph);
+    if (k === 1) {
+      // Même densité que l'écran : copie en pixels entiers, la plus rapide.
+      g.save(); g.setTransform(1, 0, 0, 1, 0, 0);
+      for (let y = Math.round(sy * res); y < h * res; y += img.height) for (let x = Math.round(sx * res); x < w * res; x += img.width) g.drawImage(img, x, y);
+      g.restore();
+      return;
+    }
     for (let y = sy; y < h; y += ph) for (let x = sx; x < w; x += pw) g.drawImage(img, x, y, pw, ph);
   }
 
   const api = {
-    setResolution(scale) { if (Math.abs(scale - res) > 0.05) { res = scale; planeRes = clamp(scale, 0.75, 1.5); cache.clear(); if (id) bakeAll(); } },
+    setResolution(scale) { if (Math.abs(scale - res) > 1e-3) { res = scale; planeRes = clamp(scale, 0.5, 1.75); cache.clear(); if (id) bakeAll(); } },
     setLevel(level) {
       id = level.id; b = BIOMES[id]; depth = level.world.depth; width = level.world.width;
       foam = mix(b.sky[1], DIVER.glassLight, 0.6);

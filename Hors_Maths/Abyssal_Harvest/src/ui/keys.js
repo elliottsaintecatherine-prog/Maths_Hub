@@ -15,7 +15,7 @@ export const keysFor = (layout) => [
 ];
 
 const TOUCH = [
-  { label: 'Nager', extra: 'gardez le doigt posé, le plongeur le suit' },
+  { label: 'Nager', extra: 'garde le doigt posé, le plongeur le suit' },
   { label: 'Élan', extra: 'gros bouton de droite' },
   { label: 'Outil', extra: 'un appui ; maintenir près d’un coffre pour l’ouvrir' },
   { label: 'Lest', extra: 'jette l’objet le moins cher' }

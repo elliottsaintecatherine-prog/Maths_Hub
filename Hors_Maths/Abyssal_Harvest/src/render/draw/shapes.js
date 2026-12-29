@@ -166,6 +166,25 @@ export function bakeImage(w, h, ox, oy, scale, draw) {
   return { id: '', img, w: img.width, h: img.height, pivot: [ox / w, oy / h], worldWidth: w };
 }
 
+/** Retire les marges vides : moins de pixels transparents à parcourir à chaque pose. */
+export function trimImage(s) {
+  // La mesure se fait sur une copie réduite : l'image finale n'est jamais relue, elle peut rester sur la carte graphique.
+  const k = Math.min(1, 160 / Math.max(s.w, s.h)), mw = Math.max(1, Math.ceil(s.w * k)), mh = Math.max(1, Math.ceil(s.h * k));
+  const probe = makeCanvas(mw, mh).getContext('2d', { willReadFrequently: true });
+  probe.drawImage(s.img, 0, 0, mw, mh);
+  const { data } = probe.getImageData(0, 0, mw, mh);
+  let x0 = mw, y0 = mh, x1 = -1, y1 = -1;
+  for (let y = 0, i = 3; y < mh; y++) for (let x = 0; x < mw; x++, i += 4) if (data[i]) {
+    if (x < x0) x0 = x; if (x > x1) x1 = x; if (y < y0) y0 = y; if (y > y1) y1 = y;
+  }
+  if (x1 < 0) return s;
+  const left = Math.max(0, Math.floor((x0 - 1) / k)), top = Math.max(0, Math.floor((y0 - 1) / k));
+  const w = Math.min(s.w, Math.ceil((x1 + 2) / k)) - left, h = Math.min(s.h, Math.ceil((y1 + 2) / k)) - top;
+  const img = makeCanvas(w, h);
+  img.getContext('2d').drawImage(s.img, left, top, w, h, 0, 0, w, h);
+  return { ...s, img, w, h, pivot: [(s.pivot[0] * s.w - left) / w, (s.pivot[1] * s.h - top) / h], worldWidth: (s.worldWidth * w) / s.w };
+}
+
 /** Pose une image cuite, ancrée sur l'origine courante. */
 export function put(g, s) {
   const h = (s.worldWidth * s.h) / s.w;

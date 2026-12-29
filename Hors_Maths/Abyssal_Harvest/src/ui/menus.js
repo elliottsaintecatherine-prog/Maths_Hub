@@ -18,13 +18,17 @@ const SCREENS = {
 };
 /** Juste après l'ouverture, on ignore les validations : le joueur appuyait peut-être encore sur Espace. */
 const GUARD_MS = 260;
+/** Au bilan, on martelait peut-être l'élan : longue attente, prolongée tant que les appuis continuent. */
+const SUMMARY_GUARD_MS = 900;
+const SUMMARY_QUIET_MS = 500;
 
 export function createMenus({ root, bus, progression, sprites, actions }) {
   const abort = new AbortController();
   const listen = (type, fn, capture = false) => root.addEventListener(type, fn, { signal: abort.signal, capture });
   /** @type {{name:string, node:HTMLElement, close:() => void, back?:() => boolean, opener:string}|null} */
   let screen = null;
-  let openedAt = 0;
+  /** Aucune validation avant cet instant (performance.now()). */
+  let guardedUntil = 0;
   /** Ce que les écrans gardent d'une visite à l'autre (biome choisi, onglet). */
   const memory = {};
 
@@ -41,13 +45,14 @@ export function createMenus({ root, bus, progression, sprites, actions }) {
     if (!Object.hasOwn(SCREENS, name)) throw new Error(`Écran inconnu : ${name}`);
     // D'où vient-on ? Sert au retour ; un retour ne change pas l'origine de l'écran retrouvé.
     const from = screen?.name ?? null;
+    const origin = params.from ?? from;
     clear();
     const life = new AbortController();
     const timers = new Set();
     const cleanups = [];
     const kit = {
       progression, sprites, actions, params, memory, sound, calm,
-      from: params.from ?? from,
+      from: origin,
       signal: life.signal,
       go: (next, nextParams) => show(next, nextParams),
       back: () => back(),
@@ -64,7 +69,7 @@ export function createMenus({ root, bus, progression, sprites, actions }) {
     node.classList.add('screen', `screen--${name}`);
     node.classList.toggle('is-calm', calm());
     screen = {
-      name, node, back: built.back, parent: built.parent,
+      name, node, params, origin, back: built.back, parent: built.parent,
       close() {
         life.abort();
         for (const id of timers) clearTimeout(id);
@@ -72,7 +77,7 @@ export function createMenus({ root, bus, progression, sprites, actions }) {
       }
     };
     root.append(node);
-    openedAt = performance.now();
+    guardedUntil = performance.now() + (name === 'summary' ? SUMMARY_GUARD_MS : GUARD_MS);
     built.mounted?.();
     (built.focus ?? focusables(node)[0])?.focus({ preventScroll: true });
   }
@@ -92,13 +97,19 @@ export function createMenus({ root, bus, progression, sprites, actions }) {
     return true;
   }
 
-  const fresh = () => performance.now() - openedAt < GUARD_MS;
+  /** Vrai si l'appui arrive trop tôt ; au bilan, il repousse alors l'échéance. */
+  function tooSoon() {
+    const now = performance.now();
+    if (now >= guardedUntil) return false;
+    if (screen?.name === 'summary') guardedUntil = Math.max(guardedUntil, now + SUMMARY_QUIET_MS);
+    return true;
+  }
 
   listen('keydown', (event) => {
     const { target, key } = event;
     const typing = target instanceof HTMLInputElement;
     // Touche tenue en arrivant du jeu : elle ne doit rien valider.
-    if ((key === 'Enter' || key === ' ') && (event.repeat || fresh())) { event.preventDefault(); return; }
+    if ((key === 'Enter' || key === ' ') && (event.repeat || tooSoon())) { event.preventDefault(); return; }
     if (typing && key === 'Escape') {
       // input.js ignore les touches frappées dans un champ : le retour est traité ici.
       event.preventDefault();
@@ -110,21 +121,26 @@ export function createMenus({ root, bus, progression, sprites, actions }) {
     if (key.startsWith('Arrow') && screen && moveFocus(screen.node, key)) event.preventDefault();
   });
   listen('click', (event) => {
-    const node = event.target instanceof Element ? event.target.closest('button') : null;
+    const node = event.target instanceof Element ? event.target.closest('button, a') : null;
     if (!node) return;
-    if (event.detail > 0 && fresh()) { event.preventDefault(); event.stopPropagation(); return; }
+    if (event.detail > 0 && tooSoon()) { event.preventDefault(); event.stopPropagation(); return; }
     if (node.getAttribute('aria-disabled') === 'true') sound('deny');
     else if (node.dataset.sound !== 'none') sound(node.dataset.sound ?? 'click');
   }, true);
   listen('pointerover', (event) => {
     if (event.pointerType !== 'mouse' || !(event.target instanceof Element)) return;
-    const node = event.target.closest('button');
+    const node = event.target.closest('button, a');
     if (node && !node.contains(event.relatedTarget)) sound('hover');
+  });
+
+  // La partie a changé dans un autre onglet : on redessine l'écran qui l'affiche.
+  const stopReload = progression.onReload(() => {
+    if (screen && screen.name !== 'pause' && screen.name !== 'summary') show(screen.name, { ...screen.params, from: screen.origin });
   });
 
   return {
     show, hide, back,
     get current() { return screen?.name ?? null; },
-    destroy() { abort.abort(); clear(); }
+    destroy() { abort.abort(); stopReload(); clear(); }
   };
 }

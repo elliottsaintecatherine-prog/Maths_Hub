@@ -29,7 +29,7 @@ export const kelp = chartLevel({
   unlock: { level: 'lagon', banked: 350 },
   stars: [
     { id: 'kelp-relic', label: 'Rapporter le masque du passeur', type: 'relic', value: 1 },
-    { id: 'kelp-combo', label: 'Atteindre un combo x4', type: 'combo', value: 4 },
+    { id: 'kelp-combo', label: 'Atteindre un combo ×4', type: 'combo', value: 4 },
     { id: 'kelp-score', label: 'Marquer 700 points en une plongée', type: 'score', value: 700 }
   ],
   rocks: [
@@ -55,13 +55,13 @@ export const kelp = chartLevel({
       [2720, 1180, 'gold'], [1400, 1780, 'blue'], [1980, 1780, 'gold'], [2400, 1780, 'blue'], [2920, 1700, 'gold']
     ]),
     pearls: k.pearls([
-      [560, 380, 'white'], [800, 420, 'blue'], [380, 330, 'white'], [1150, 1040, 'blue'], [1650, 1000, 'blue'], [1740, 780, 'white'],
+      [560, 380, 'white'], [800, 420, 'blue'], [380, 330, 'white'], [1150, 1075, 'blue'], [1650, 1000, 'blue'], [1740, 780, 'white'],
       [1620, 520, 'white'], [1400, 1120, 'blue'], [2300, 560, 'blue'], [2660, 480, 'white'], [2820, 600, 'blue'], [2512, 930, 'gold'],
       [1640, 1790, 'gold'], [1960, 1420, 'blue'], [3040, 1180, 'blue'], [200, 800, 'blue'], [770, 840, 'blue']
     ]),
     chests: k.chests([[250, 980, ['treasure_coins', 'pearl_gold']], [2460, 1240, ['treasure_amphora']], [2140, 1760, ['treasure_coins', 'pearl_blue']]]),
     relic: k.relic(2700, 1760, 'relic_kelp'),
-    airPockets: k.airPockets([[770, 860, 38, 22], [2800, 1120, 34, 18], [2480, 1660, 40, 24]]),
+    airPockets: k.airPockets([[770, 860, 38, 15], [2800, 1120, 34, 12], [2480, 1660, 40, 16]]),
     currents: [
       { x: 1070, y: 620, w: 900, h: 260, fx: 260, fy: 0, period: 9, active: 4, phase: 0 },
       { x: 1240, y: 1440, w: 760, h: 220, fx: -240, fy: 0, period: 10, active: 4.5, phase: 4 }
@@ -69,7 +69,7 @@ export const kelp = chartLevel({
     kelp: [
       ...k.forest(320, 980, 470, 34, 200, 440), ...k.forest(1560, 1810, 1100, 30, 560, 1080), ...k.forest(2050, 2430, 640, 34, 320, 640),
       ...k.forest(2630, 2920, 640, 34, 300, 600), ...k.forest(1340, 1480, 1760, 36, 500, 1150), ...k.forest(1910, 2020, 1760, 34, 500, 900),
-      ...k.forest(420, 1020, 1000, 52, 90, 180), ...k.forest(2560, 2860, 1760, 70, 80, 130), ...k.forest(3100, 3200, 480, 40, 160, 280)
+      ...k.forest(420, 1020, 1000, 52, 90, 180), ...k.forest(2490, 2600, 1760, 55, 80, 130), ...k.forest(2800, 2890, 1760, 45, 80, 130), ...k.forest(3100, 3200, 480, 40, 160, 280)
     ],
     mines: [], vents: [],
     creatures: [
@@ -85,7 +85,7 @@ export const kelp = chartLevel({
     },
     signs: [
       { x: 1300, y: 150, text: 'Le courant pousse, puis se repose. Compte jusqu’à cinq.' },
-      { x: 1110, y: 960, text: 'Deux yeux dans la roche : une murène. {act} l’étourdit.' }
+      { x: 1110, y: 930, text: 'Deux yeux dans la roche : une murène. {act} l’étourdit.' }
     ],
     props: []
   }),

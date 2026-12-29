@@ -14,8 +14,8 @@ const relief = [
 
 /**
  * O2_requis = (prof_max / v_descente + t_recolte + prof_max / v_remontee_chargee) * conso_pression
- *           = (1040 x 1,66 / 200 + 20 + 1040 x 1,66 / 132) x 1,06
- *           = (8,6 + 20 + 13,1) x 1,06 = 44,2 s
+ *           = (1040 x 1,66 / 200 + 20 + 1040 x 1,66 / 132) x 1,07
+ *           = (8,6 + 20 + 13,1) x 1,07 = 44,6 s
  * O2 recommandé : 60 s (bouteille 0, palmes 0). Ratio 0,74 < 0,75.
  */
 export const lagon = chartLevel({
@@ -24,14 +24,14 @@ export const lagon = chartLevel({
   tagline: 'Eau claire, courants sages. Tout commence ici.',
   world, relief, seed: 11,
   boat: { x: 1660 }, spawn: [1660, 56],
-  pressure: 1.06,
+  pressure: 1.07,
   darkness: { start: 700, full: 1040, max: 0.12 },
   recommended: { oxygen: 0, fins: 0 },
   unlock: { level: null, banked: 0 },
   stars: [
     { id: 'lagon-relic', label: 'Rapporter la cloche du premier port', type: 'relic', value: 1 },
     { id: 'lagon-items', label: 'Déposer 8 objets en une plongée', type: 'items', value: 8 },
-    { id: 'lagon-nohit', label: 'Remonter sans une égratignure', type: 'noHit', value: 1 }
+    { id: 'lagon-nohit', label: 'Rapporter 6 objets sans une égratignure', type: 'noHit', value: 6 }
   ],
   rocks: [
     // L'arche, premier repère visible depuis le bateau.
@@ -52,17 +52,17 @@ export const lagon = chartLevel({
       [2720, 900, 'blue'], [2920, 880, 'gold']
     ]),
     pearls: [
-      ...k.pearls([[1650, 190, 'white'], [1610, 270, 'white'], [1570, 350, 'white'], [520, 240, 'white'], [800, 270, 'white'],
-        [960, 540, 'blue'], [1600, 640, 'blue'], [2230, 660, 'blue'], [2850, 330, 'white'], [2300, 760, 'white'], [3010, 470, 'blue'], [1240, 300, 'white'], [2640, 300, 'white'], [2200, 180, 'white'], [340, 150, 'white']])
+      ...k.pearls([[1650, 250, 'white'], [1610, 330, 'white'], [1565, 404, 'white'], [520, 240, 'white'], [800, 270, 'white'],
+        [960, 540, 'blue'], [1600, 640, 'blue'], [2230, 660, 'blue'], [2850, 330, 'white'], [2300, 760, 'white'], [3010, 470, 'blue'], [1000, 230, 'white'], [2640, 300, 'white'], [2200, 240, 'white'], [340, 150, 'white']])
     ],
     chests: k.chests([[910, 570, ['treasure_coins', 'pearl_white']], [2350, 880, ['treasure_coins', 'pearl_blue']]]),
     relic: k.relic(3040, 780, 'relic_lagon'),
-    airPockets: k.airPockets([[1560, 640, 34, 16], [2850, 860, 36, 20]]),
+    airPockets: k.airPockets([[1560, 640, 34, 11], [2850, 860, 36, 13]]),
     currents: [],
-    kelp: [...k.forest(290, 480, 160, 40, 60, 110), ...k.forest(1070, 1300, 560, 42, 90, 190), ...k.forest(2570, 2760, 900, 40, 120, 230)],
+    kelp: [...k.forest(290, 480, 160, 40, 60, 110), ...k.forest(1070, 1300, 560, 42, 60, 105), ...k.forest(2570, 2760, 900, 40, 120, 230)],
     mines: [], vents: [],
     creatures: [
-      k.patrol('jellyfish', [[1180, 300], [1180, 500]], 38, 0),
+      k.patrol('jellyfish', [[1120, 120], [1120, 330]], 38, 0),
       k.patrol('jellyfish', [[2060, 150], [2060, 300]], 34, 0),
       k.patrol('jellyfish', [[2320, 520], [2320, 250]], 42, 0),
       k.patrol('jellyfish', [[2660, 620], [2660, 860]], 40, 0),
@@ -74,12 +74,12 @@ export const lagon = chartLevel({
       goldenChest: [[1220, k.floor(1220, 500)], [2085, k.floor(2085, 300)], [2660, k.floor(2660, 800)]]
     },
     signs: [
-      { x: 1560, y: 130, text: 'Nage avec {move}. Suis les perles, elles descendent.' },
-      { x: 1290, y: 430, text: 'Une palourde s’ouvre, respire, puis tremble. Sers-toi avant.' },
-      { x: 2140, y: 110, text: 'Méduses. {dash} pour filer entre deux filaments.' },
-      { x: 1040, y: 500, text: 'Reste près du coffre et maintiens {act}.' },
-      { x: 1830, y: 210, text: 'Filet trop lourd ? {drop} largue l’objet le moins cher.' },
-      { x: 1480, y: 40, text: 'Ton butin ne compte qu’une fois remonté au bateau.' }
+      { x: 1560, y: 100, text: 'Nage avec {move}. Suis les perles, elles descendent.' },
+      { x: 1310, y: 330, text: 'Une palourde s’ouvre, respire, puis tremble. Sers-toi avant.' },
+      { x: 2220, y: 90, text: 'Méduses. {dash} pour filer entre deux filaments.' },
+      { x: 1200, y: 480, text: 'Reste près du coffre et maintiens {act}.' },
+      { x: 1900, y: 210, text: 'Filet trop lourd ? {drop} largue l’objet le moins cher.' },
+      { x: 1310, y: 90, text: 'Ton butin ne compte qu’une fois remonté au bateau.' }
     ],
     props: k.props([
       ['anchor', 1660, 700, 1.1], ['coral_fan', 2110, 300, 1.4], ['coral_tube', 660, 150, 1.2], ['coral_brain', 700, 150, 1],

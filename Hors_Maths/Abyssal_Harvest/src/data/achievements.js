@@ -20,12 +20,11 @@ const RELICS = ITEM_ORDER.filter((id) => ITEMS[id].rarity === 'relic');
 export const ACHIEVEMENTS = Object.freeze([
   {
     id: 'first_haul', name: 'Les mains pleines', description: 'Rapporter un premier butin au bateau.',
-    test: (save, result) => stat(save, 'banked') >= 1 || (banked(result) && items(result).length > 0)
+    test: (_save, result) => banked(result) && items(result).length > 0
   },
   {
     id: 'sea_takes', name: 'La mer reprend', description: 'Perdre toute une récolte. Ça arrive aux meilleurs.',
-    test: (save, result) => stat(save, 'lost') >= 1
-      || ((result?.outcome === 'drowned' || result?.outcome === 'killed') && items(result).length > 0)
+    test: (_save, result) => (result?.outcome === 'drowned' || result?.outcome === 'killed') && items(result).length > 0
   },
   {
     id: 'clams_50', name: 'Doigts de fée', description: 'Vider 50 palourdes.',
@@ -36,7 +35,7 @@ export const ACHIEVEMENTS = Object.freeze([
     test: (save) => stat(save, 'chests') >= 20
   },
   {
-    id: 'combo_5', name: 'D’un seul souffle', description: 'Atteindre un combo x5.',
+    id: 'combo_5', name: 'D’un seul souffle', description: 'Atteindre un combo ×5.',
     test: (save, result) => stat(save, 'bestCombo') >= 5 || (Number(result?.bestCombo) || 0) >= 5
   },
   {

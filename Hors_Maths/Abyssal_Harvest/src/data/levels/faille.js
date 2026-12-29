@@ -20,9 +20,9 @@ const relief = [
 
 /**
  * O2_requis = (prof_max / v_descente + t_recolte + prof_max / v_remontee_chargee) * conso_pression
- *           = (4650 x 1,05 / 302 + 30 + 4650 x 1,05 / 199,3) x 1,55
- *           = (16,2 + 30 + 24,5) x 1,55 = 109,5 s
- * O2 recommandé : 152 s (bouteille 4, palmes 4). Ratio 0,72 < 0,75.
+ *           = (4650 x 1,05 / 302 + 30 + 4650 x 1,05 / 199,3) x 1,60
+ *           = (16,2 + 30 + 24,5) x 1,60 = 113,1 s
+ * O2 recommandé : 152 s (bouteille 4, palmes 4). Ratio 0,74 < 0,75.
  */
 export const faille = chartLevel({
   id: 'faille', index: 4,
@@ -30,13 +30,13 @@ export const faille = chartLevel({
   tagline: 'L’eau chauffe, le fond respire. Il y a un gardien.',
   world, relief, seed: 71,
   boat: { x: 1600 }, spawn: [1600, 56],
-  pressure: 1.55,
+  pressure: 1.6,
   darkness: { start: 400, full: 2600, max: 0.8 },
   recommended: { oxygen: 4, fins: 4 },
   unlock: { level: 'fosse', banked: 10000 },
   stars: [
     { id: 'faille-relic', label: 'Rapporter le cœur de la forge', type: 'relic', value: 1 },
-    { id: 'faille-combo', label: 'Atteindre un combo x5', type: 'combo', value: 5 },
+    { id: 'faille-combo', label: 'Atteindre un combo ×5', type: 'combo', value: 5 },
     { id: 'faille-score', label: 'Marquer 6 500 points en une plongée', type: 'score', value: 6500 }
   ],
   solids: [
@@ -61,21 +61,21 @@ export const faille = chartLevel({
   ],
   place: (k) => ({
     clams: k.clams([
-      [440, 380, 'blue'], [740, 500, 'gold'], [2360, 480, 'gold'], [2680, 380, 'blue'], [1170, 1340, 'gold'], [1880, 1340, 'gold'],
-      [970, 1750, 'gold'], [1660, 1780, 'black'], [2200, 1770, 'black'], [650, 2820, 'black'], [1080, 2820, 'gold'], [1620, 2840, 'black'],
+      [440, 380, 'blue'], [740, 500, 'gold'], [2360, 480, 'gold'], [2680, 380, 'blue'], [1170, 1340, 'blue'], [1880, 1340, 'gold'],
+      [970, 1750, 'gold'], [1660, 1780, 'gold'], [2200, 1770, 'gold'], [650, 2820, 'black'], [1080, 2820, 'black'], [1620, 2840, 'black'],
       [2530, 2840, 'black'], [260, 3480, 'black'], [2920, 3700, 'black'], [1635, 4250, 'mythic'], [420, 4350, 'black'], [2830, 4300, 'black']
     ]),
     pearls: k.pearls([
-      [1600, 500, 'blue'], [1600, 760, 'gold'], [1580, 1060, 'gold'], [1520, 1560, 'gold'], [780, 1600, 'gold'], [720, 1960, 'black'], [1300, 2000, 'black'],
-      [1960, 2020, 'black'], [2360, 1560, 'gold'], [1200, 2360, 'gold'], [2100, 2400, 'gold'], [400, 2620, 'black'], [2860, 2700, 'black'],
+      [1600, 500, 'blue'], [1600, 760, 'blue'], [1580, 1060, 'blue'], [1520, 1560, 'gold'], [780, 1600, 'gold'], [720, 1960, 'black'], [1300, 2000, 'blue'],
+      [1960, 2020, 'gold'], [2360, 1560, 'blue'], [1200, 2360, 'blue'], [2100, 2400, 'gold'], [400, 2620, 'black'], [2860, 2700, 'black'],
       [1330, 3080, 'black'], [2100, 3080, 'black'], [1100, 4380, 'black'], [2080, 4390, 'black'], [1600, 3420, 'black']
     ]),
     chests: k.chests([
-      [1140, 1760, ['treasure_crown'], 1.6], [800, 2830, ['treasure_idol'], 1.8], [2380, 2830, ['treasure_crown', 'pearl_black'], 1.7],
-      [1080, 4460, ['treasure_idol', 'pearl_black'], 1.9], [2230, 4460, ['treasure_idol'], 1.9]
+      [1140, 1760, ['treasure_sextant'], 1.6], [800, 2830, ['treasure_idol'], 1.8], [2380, 2830, ['treasure_crown', 'pearl_black'], 1.7],
+      [1080, 4460, ['treasure_idol', 'pearl_black'], 1.9], [2230, 4460, ['treasure_idol', 'pearl_black'], 1.9]
     ]),
     relic: k.relic(2100, 4460, 'relic_faille'),
-    airPockets: k.airPockets([[1100, 1230, 40, 28], [1240, 1820, 36, 28], [1560, 2380, 44, 32], [640, 3290, 40, 32], [2560, 3320, 40, 32]]),
+    airPockets: k.airPockets([[1100, 1230, 40, 19], [1240, 1820, 36, 19], [1560, 2380, 44, 21], [640, 3290, 40, 21], [2560, 3320, 40, 21]]),
     currents: [
       { x: 2300, y: 1480, w: 250, h: 860, fx: 0, fy: -330, period: 10, active: 5, phase: 0 },
       { x: 1250, y: 2860, w: 150, h: 420, fx: 0, fy: -300, period: 8, active: 4, phase: 2 },
@@ -83,13 +83,15 @@ export const faille = chartLevel({
     ],
     kelp: [], mines: [],
     vents: k.vents([
-      [1700, 1260, 70, 330, 6, 1.8, 0], [1520, 1780, 80, 440, 6.5, 1.8, 1], [860, 1780, 60, 130, 6, 1.6, 4], [960, 2820, 70, 420, 6.5, 1.8, 3],
-      [1880, 2850, 70, 420, 6.5, 1.8, 0], [2450, 2830, 70, 380, 7, 1.8, 5], [1000, 4460, 60, 130, 7, 2, 1], [1310, 4480, 70, 380, 7, 2, 4], [1896, 4480, 64, 380, 7, 2, 2]
+      [1700, 1260, 70, 330, 5.4, 1.8, 0], [1520, 1780, 80, 440, 5.9, 1.8, 1], [860, 1780, 60, 130, 5.4, 1.6, 4], [960, 2820, 70, 420, 5.9, 1.8, 3],
+      [1880, 2850, 70, 420, 5.9, 1.8, 0], [2450, 2830, 70, 380, 6.4, 1.8, 5], [1000, 4460, 60, 130, 6.4, 2, 1], [1310, 4480, 70, 380, 6.4, 2, 4], [1896, 4480, 64, 380, 6.4, 2, 2]
     ]),
     creatures: [
-      k.patrol('leviathan', [[560, 3560], [1600, 3500], [2620, 3560], [2400, 3660], [1980, 3980], [1220, 3980], [900, 3700], [560, 3680]], 120, 520),
+      k.patrol('leviathan', [[560, 3560], [1600, 3500], [2620, 3560], [2400, 3660], [1980, 3980], [1220, 3980], [900, 3700], [560, 3680]], 140, 620),
+      k.patrol('anglerfish', [[1000, 3420], [2200, 3400]], 75, 300),
       k.moray(760, 1480, -1, 60), k.moray(700, 2060, -1, 70), k.moray(2500, 1760, 1, 160), k.moray(1960, 1960, 1, 40),
-      k.patrol('anglerfish', [[1300, 2560], [760, 2640]], 60, 260), k.patrol('anglerfish', [[1900, 2620], [2500, 2560]], 60, 260),
+      k.patrol('anglerfish', [[1250, 1265], [1790, 1265]], 75, 300), k.patrol('anglerfish', [[2450, 1540], [2450, 2200]], 75, 300),
+      k.patrol('shark', [[620, 2520], [1500, 2450], [2560, 2520], [2480, 2760], [1500, 2750], [700, 2720]], 110, 360), k.patrol('anglerfish', [[1900, 2620], [2500, 2560]], 75, 300),
       k.patrol('jellyfish', [[1500, 860], [1700, 1100]], 40, 0), k.patrol('jellyfish', [[2240, 1400], [2240, 1720]], 40, 0),
       k.patrol('jellyfish', [[360, 3000], [360, 2720]], 30, 0)
     ],
@@ -100,7 +102,7 @@ export const faille = chartLevel({
     },
     signs: [
       { x: 1450, y: 200, text: 'Les cheminées toussent avant de cracher. Leur souffle peut aussi te porter.' },
-      { x: 1700, y: 2760, text: 'Il tourne, il ne dort plus. Traverse quand il s’éloigne.' }
+      { x: 1700, y: 2612, text: 'Il tourne, il ne dort plus. Traverse quand il s’éloigne.' }
     ],
     props: k.props([
       ['bone', 2165, 4440, 1.4], ['bone', 1115, 4460, 1.2], ['chimney', 700, 2830, 1.2], ['crystal', 2620, 2830, 1.4],

@@ -47,9 +47,9 @@ const capsized = hull([
 
 /**
  * O2_requis = (prof_max / v_descente + t_recolte + prof_max / v_remontee_chargee) * conso_pression
- *           = (2650 x 1,13 / 248 + 26 + 2650 x 1,13 / 163,7) x 1,25
- *           = (12,1 + 26 + 18,3) x 1,25 = 70,5 s
- * O2 recommandé : 98 s (bouteille 2, palmes 2). Ratio 0,72 < 0,75.
+ *           = (2650 x 1,13 / 248 + 26 + 2650 x 1,13 / 163,7) x 1,30
+ *           = (12,1 + 26 + 18,3) x 1,30 = 73,3 s
+ * O2 recommandé : 98 s (bouteille 2, palmes 2). Ratio 0,75 < 0,75.
  */
 export const epaves = chartLevel({
   id: 'epaves', index: 2,
@@ -57,7 +57,7 @@ export const epaves = chartLevel({
   tagline: 'Trois navires, aucun équipage. Les cales sont restées pleines.',
   world, relief, seed: 37,
   boat: { x: 1900 }, spawn: [1900, 56],
-  pressure: 1.25,
+  pressure: 1.3,
   darkness: { start: 700, full: 2500, max: 0.58 },
   recommended: { oxygen: 2, fins: 2 },
   unlock: { level: 'kelp', banked: 1600 },
@@ -90,13 +90,13 @@ export const epaves = chartLevel({
       [3300, 960, ['treasure_coins', 'pearl_gold'], 1]
     ]),
     relic: k.relic(2850, 2200, 'relic_epaves'),
-    airPockets: k.airPockets([[700, 1300, 40, 24], [2120, 1540, 32, 20], [3300, 1450, 40, 26], [2960, 2400, 32, 20]]),
+    airPockets: k.airPockets([[700, 1300, 40, 16], [2120, 1540, 32, 13], [3300, 1450, 40, 17], [2960, 2400, 32, 13]]),
     currents: [{ x: 2560, y: 1000, w: 420, h: 700, fx: 0, fy: 200, period: 11, active: 4, phase: 2 }],
     kelp: [...k.forest(3060, 3160, 1000, 44, 120, 260), ...k.forest(300, 420, 700, 44, 90, 160), ...k.forest(1700, 1860, 2380, 50, 120, 240)],
-    mines: k.mines([[1500, 900], [1760, 1080], [2030, 960], [2300, 1130], [2560, 960], [1360, 1230], [1700, 2150], [2880, 1930], [3390, 1880], [3560, 760]]),
+    mines: k.mines([[1500, 900], [2030, 960], [2560, 960], [1480, 1330], [1700, 2150], [2700, 2000], [3390, 1880], [3560, 760]]),
     vents: [],
     creatures: [
-      k.patrol('shark', [[2820, 1440], [3400, 1560], [3420, 1760], [2860, 1740]], 95, 330),
+      k.patrol('shark', [[2820, 1440], [3400, 1560], [3420, 1760], [2860, 1740]], 90, 300),
       k.patrol('shark', [[1500, 560], [2500, 640], [2800, 820], [2000, 760]], 85, 280),
       k.moray(3480, 2020, 1, 150), k.moray(1500, 1800, -1, 130),
       k.patrol('jellyfish', [[1320, 700], [1320, 1000]], 40, 0), k.patrol('jellyfish', [[1850, 2350], [1850, 2100]], 40, 0)
@@ -108,7 +108,7 @@ export const epaves = chartLevel({
     },
     signs: [
       { x: 1700, y: 180, text: 'Les mines clignotent avant de sauter. Garde tes distances.' },
-      { x: 420, y: 560, text: 'Une coque a toujours plusieurs sorties. Repère-les avant d’entrer.' }
+      { x: 320, y: 530, text: 'Une coque a toujours plusieurs sorties. Repère-les avant d’entrer.' }
     ],
     props: k.props([
       ['wreck_mast', 560, 540, 1.3], ['wreck_wheel', 860, 540, 1], ['anchor', 1040, 700, 1.2], ['cannon', 2760, 2100, 1], ['wreck_mast', 2000, 1300, 1.4], ['wreck_mast', 2560, 1480, 1.2],

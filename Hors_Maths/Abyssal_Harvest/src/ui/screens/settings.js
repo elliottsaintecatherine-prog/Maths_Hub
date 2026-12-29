@@ -2,7 +2,7 @@
 import { LEADERBOARD_URL } from '../../core/config.js';
 import { EVENTS } from '../../core/eventBus.js';
 import { PSEUDO_MAX } from '../../meta/storage.js';
-import { button, el, panel } from '../dom.js';
+import { button, el, panel, saveWarning } from '../dom.js';
 import { keyList, touchOnly } from '../keys.js';
 
 export function settingsScreen({ progression, from, back, on, sound, go }) {
@@ -63,7 +63,7 @@ export function settingsScreen({ progression, from, back, on, sound, go }) {
   let confirming = false;
   function drawReset(focus = false) {
     const nodes = confirming
-      ? [el('p', { text: 'Or, améliorations, musée, étoiles et succès seront perdus pour de bon. Vos réglages restent.' }),
+      ? [el('p', { text: 'Or, améliorations, musée, étoiles et succès seront perdus pour de bon. Tes réglages restent.' }),
         el('div', { class: 'row' },
           button('Garder ma partie', { onClick: () => { confirming = false; drawReset(true); } }),
           button('Tout effacer', { kind: 'danger', onClick: () => { progression.reset(); go('title'); } }))]
@@ -76,8 +76,12 @@ export function settingsScreen({ progression, from, back, on, sound, go }) {
   const refresh = () => { for (const fn of refreshers) fn(); };
   on(EVENTS.SETTINGS, refresh);
 
+  const unsaved = saveWarning('Libère de la place ou quitte la navigation privée.');
+  refreshers.push(() => { unsaved.hidden = progression.saved; });
+
   const inDive = from === 'pause';
   const node = el('div', {}, panel({ title: 'Réglages', onBack: back, className: 'panel--wide' },
+    unsaved,
     el('div', { class: 'settings' },
       el('div', { class: 'paper settings__col' },
         el('h3', { text: 'Son' }), slider('volume', 'Volume général'), slider('music', 'Ambiance'), slider('sfx', 'Bruitages'), toggle('muted', 'Muet'),
@@ -92,7 +96,7 @@ export function settingsScreen({ progression, from, back, on, sound, go }) {
           el('h3', { text: 'Joueur' }),
           el('div', { class: 'setting setting--text' }, el('label', { for: 'set-pseudo', text: 'Pseudo (facultatif)' }), pseudo),
           el('p', { class: 'hint', text: LEADERBOARD_URL
-            ? 'Envoyé avec votre meilleur score, et rien d’autre. Le reste ne quitte pas cet appareil.'
+            ? 'Envoyé avec ton meilleur score, et rien d’autre. Le reste ne quitte pas cet appareil.'
             : 'Aucun classement en ligne n’est configuré : tout reste sur cet appareil.' }),
           reset]))));
   refresh();

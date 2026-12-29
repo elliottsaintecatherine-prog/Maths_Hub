@@ -1,6 +1,6 @@
 /**
  * Améliorations : 6 lignes de 5 niveaux. `effects` donne des valeurs absolues, jamais des bonus à cumuler.
- * Courbe de prix : environ x3 par niveau. Tout acheter demande de 25 à 40 plongées réussies
+ * Courbe de prix : environ ×3 par niveau. Tout acheter demande de 25 à 40 plongées réussies
  * (simulation dans tests/data.test.js).
  */
 import { BASE_STATS } from '../core/config.js';

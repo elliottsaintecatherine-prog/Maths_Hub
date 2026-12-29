@@ -1,4 +1,4 @@
-import { readFileSync } from 'node:fs';
+import { readdirSync, readFileSync } from 'node:fs';
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { SAVE_KEY, SAVE_SCHEMA } from '../src/core/config.js';
@@ -317,6 +317,46 @@ test('réglages : bornés, annoncés, conservés après réinitialisation', () =
   assert.equal(progression.save.pseudo, '');
   assert.equal(progression.save.settings.layout, 'qwerty');
   assert.equal(JSON.parse(backend.data.get(SAVE_KEY)).gold, 0);
+});
+
+test('deux onglets : chacun repart de la dernière sauvegarde', () => {
+  const backend = memoryBackend();
+  const a = setup(backend).progression;
+  const b = setup(backend).progression;
+  a.applyResult(dive({ items: [item('pearl_gold', 500)] }));
+  b.setSettings({ volume: 0.3 });
+  assert.equal(b.save.gold, 500);
+  assert.equal(JSON.parse(backend.data.get(SAVE_KEY)).gold, 500);
+  assert.equal(a.buy('oxygen'), true);
+  assert.equal(a.save.settings.volume, 0.3);
+  b.applyResult(dive({ items: [item('pearl_white', 10)] }));
+  assert.equal(b.save.upgrades.oxygen, 1);
+  assert.equal(b.save.gold, 510 - UPGRADES[0].levels[0].cost);
+  b.reset();
+  a.setGear('decoy');
+  assert.equal(a.save.gold, 0);
+});
+
+test('saved signale un enregistrement impossible, puis son retour', () => {
+  assert.equal(setup(forbidden).progression.saved, false);
+  const { progression, backend } = setup();
+  assert.equal(progression.saved, true);
+  const { setItem } = backend;
+  backend.setItem = refuse;
+  progression.setSettings({ volume: 0.2 });
+  assert.equal(progression.saved, false);
+  backend.setItem = setItem;
+  progression.setSettings({ volume: 0.4 });
+  assert.equal(progression.saved, true);
+  assert.equal(progression.save.settings.volume, 0.4);
+});
+
+test('aucun vouvoiement dans l’interface', () => {
+  const root = new URL('../src/', import.meta.url);
+  for (const file of readdirSync(root, { recursive: true }).filter((f) => /^(ui|data)\b.*\.js$/.test(f))) {
+    const text = readFileSync(new URL(file, root), 'utf8');
+    assert.doesNotMatch(text, /\b(vous|votre|vos)\b|\p{L}{3,}ez\b(?<!assez|chez)/iu, file);
+  }
 });
 
 /* ---------------------------------------------------------------- Classement */

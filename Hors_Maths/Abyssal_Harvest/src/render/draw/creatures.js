@@ -155,6 +155,13 @@ export function drawMorayHead(g, open) {
   strokeP(g, 'M5,-15 L17,-10.6', c.ink, 3);
 }
 
+/** Gueule seule, redessinée au-dessus de l'obscurité : gencive et dents de la pose ouverte. */
+export function drawMorayMaw(g, contour) {
+  const c = CREATURES.moray;
+  flat(g, P('M-6,2 L25,-2 L21,17 C10,11.8 0,6 -6,2 Z'), c.accent, contour, 2.4);
+  flat(g, P('M25,-2 L22,6 L18,-1 L15,6 L11,0 L8,5 L4,1 Z M21,17 L19,9 L15,13.4 L12,4.8 L8,10.5 Z'), c.eye, contour, 1.4);
+}
+
 /** Corps en ruban, de la tanière (0, 0) à la tête (dx, dy). */
 export function drawMorayBody(g, dx, dy, t, biome) {
   const c = CREATURES.moray;

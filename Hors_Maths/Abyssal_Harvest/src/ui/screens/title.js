@@ -1,7 +1,10 @@
 /** Écran titre : le nom du jeu plonge sous la ligne de flottaison, le menu pend au fil de sonde. */
 import { GAME_TITLE } from '../../core/config.js';
 import { DIVER, FONTS, INK, PROPS } from '../../render/theme.js';
-import { button, el, number, svg } from '../dom.js';
+import { button, el, number, saveWarning, svg } from '../dom.js';
+
+/** Le jeu est une des salles du Maths Hub, deux dossiers plus haut. */
+const HUB_URL = '../../index.html';
 
 const WAVE = 'M-20 110 C 40 94 88 94 140 108 S 240 124 296 108 S 400 92 456 108 S 560 124 616 108 S 700 94 790 108 V 420 H -20 Z';
 
@@ -36,8 +39,9 @@ export function titleScreen({ progression, go }) {
   const node = el('section', { 'aria-labelledby': 'game-title' },
     el('h1', { id: 'game-title', class: 'title__name' }, el('span', { class: 'sr', text: GAME_TITLE }), logo()),
     el('nav', { class: 'sounding', 'aria-label': 'Menu principal' },
-      el('ul', {}, el('li', {}, dive), entry('Boutique', 'shop'), entry('Musée', 'codex'), entry('Réglages', 'settings'))),
-    stats.dives > 0 && el('p', { class: 'title__record' },
+      el('ul', {}, el('li', {}, dive), entry('Boutique', 'shop'), entry('Musée', 'codex'), entry('Réglages', 'settings'),
+        el('li', {}, el('a', { class: 'btn btn--paper btn--hub', href: HUB_URL, dataset: { sound: 'back' } }, el('span', { text: 'Maths Hub' }))))),
+    !progression.saved ? saveWarning() : stats.dives > 0 && el('p', { class: 'title__record' },
       el('span', { text: 'Record' }), el('strong', { text: number(record.best) }),
       el('span', { text: 'Étoiles' }), el('strong', { text: `${starCount}/15` })));
   return { node, focus: dive };

@@ -73,16 +73,38 @@ const input = createInput({
     };
   },
   actions: {
-    pause() {
-      if (mode === 'dive') pauseDive();
-      else if (!menus.back() && mode === 'paused') resumeDive();
-    },
+    pause: goBack,
     mute: () => progression.setSettings({ muted: !getSettings().muted }),
     touch() {
       touchUsed = true;
       touch.hidden = mode !== 'dive';
     }
   }
+});
+
+/** Échap, P ou bouton Retour : pause en plongée, sinon écran précédent. */
+function goBack() {
+  if (mode === 'dive') pauseDive();
+  else if (!menus.back() && mode === 'paused') resumeDive();
+}
+
+/**
+ * Bouton Retour d'Android : une entrée d'historique « tampon » le retient hors de l'écran titre.
+ * Sur l'écran titre, il quitte le jeu normalement (retour au hub).
+ */
+let buffered = false;
+function holdBackButton() {
+  if (buffered || menus.current === 'title') return;
+  history.pushState({ abyssal: true }, '');
+  buffered = true;
+}
+for (const type of ['click', 'keyup', 'pointerup']) window.addEventListener(type, holdBackButton);
+window.addEventListener('popstate', () => {
+  if (!buffered) return;
+  buffered = false;
+  if (menus.current === 'title') { history.back(); return; }
+  goBack();
+  holdBackButton();
 });
 
 /** @type {import('./core/types.js').HudSnapshot} */

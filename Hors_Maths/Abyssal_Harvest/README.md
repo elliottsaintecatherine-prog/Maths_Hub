@@ -1,0 +1,51 @@
+# Abyssal Harvest
+
+Jeu de plongée jouable dans le navigateur. Remplis ton filet, puis regagne le bateau avant la dernière bulle d'air :
+tant que le butin n'est pas à bord, il peut être perdu.
+
+## Lancer le jeu
+
+Les modules JavaScript ne se chargent pas en ouvrant `index.html` d'un double-clic : il faut un petit serveur local.
+
+```sh
+cd Hors_Maths/Abyssal_Harvest
+npx serve .                   # puis ouvrir l'adresse affichée
+# ou, sans Node :
+python3 -m http.server 8000   # puis http://localhost:8000
+```
+
+Aucune installation, aucune dépendance, aucune connexion nécessaire.
+
+## Touches
+
+| Action | Clavier | Souris / tactile |
+|---|---|---|
+| Nager | ZQSD (WASD en QWERTY) ou flèches | doigt posé sur l'écran ; clic maintenu si « nage au pointeur » est activée |
+| Élan | Espace ou Maj | bouton Élan |
+| Outil (harpon ou leurre), ouvrir un coffre (maintenir) | E | clic droit ; bouton Outil |
+| Larguer l'objet le moins cher | X (aussi Q en QWERTY) | bouton Lest |
+| Pause | P ou Échap | bouton Pause |
+| Couper le son | M | réglages |
+
+Sur un clavier AZERTY, `Q` sert à nager vers la gauche : le lest se largue donc avec `X`.
+
+## Données et vie privée
+
+Toute la progression reste dans le `localStorage` du navigateur : pas de compte, pas de synchronisation.
+
+Le classement en ligne est **désactivé par défaut**. Pour l'activer, renseigner `LEADERBOARD_URL` dans
+`src/core/config.js`. Le jeu envoie alors, après une plongée et seulement si le record a progressé, un `POST` JSON
+`{ "score": 1234, "version": "1.0.0" }`, avec `"pseudo"` si le joueur en a saisi un. Rien d'autre ne quitte l'appareil.
+Le serveur doit autoriser l'origine du jeu (CORS) et répondre par un code 2xx. Un score envoyé par un navigateur peut
+être falsifié : c'est au serveur de borner et de filtrer.
+
+## Développement
+
+| Commande | Effet |
+|---|---|
+| `npm test` | tests des niveaux, du moteur et de la progression (Node 22, sans installation) |
+| `blender -b -P tools/blender/generate_assets.py` | régénère les 15 sprites et `assets/manifest.json` (Blender 4) |
+
+- `?debug` dans l'adresse expose `window.__abyssal` ; `?sprites=0` force le dessin procédural de secours.
+- Architecture et propriété des fichiers : `docs/CONTRACTS.md`. Charte graphique : `docs/ART_BIBLE.md`.
+- Polices Alfa Slab One et Barlow Semi Condensed, licence OFL (textes dans `assets/fonts/`).

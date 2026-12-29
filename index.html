@@ -4,6 +4,9 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
 <title>Scolaris — Apprendre les maths en jouant</title>
+<link rel="manifest" href="manifest.webmanifest">
+<meta name="theme-color" content="#111214">
+<link rel="apple-touch-icon" href="app/icones/icone-180.png">
 <meta name="description" content="Des jeux gratuits pour apprendre et réviser les maths du lycée : fonctions, vecteurs, trigonométrie et probabilités.">
 <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'><rect width='32' height='32' rx='8' fill='%236366f1'/><path d='M8 24V8l16 16z' fill='none' stroke='white' stroke-width='3' stroke-linejoin='round'/></svg>">
 <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800;900&display=swap" rel="stylesheet">
@@ -51,6 +54,12 @@ a { text-decoration:none; color:inherit; }
 .filter { padding:7px 16px; border-radius:20px; font-size:12px; font-weight:600; cursor:pointer; border:1px solid var(--border); background:transparent; color:var(--text-sub); font-family:inherit; transition:all .15s; }
 .filter:hover { border-color:var(--border-2); color:var(--text); }
 .filter.active { background:var(--text); color:var(--bg); border-color:var(--text); }
+
+/* INSTALLATION */
+.installer { display:flex; align-items:center; gap:10px; padding:10px 12px; margin-bottom:18px; border:1px solid #6366f1; border-radius:10px; font-size:13px; }
+.installer[hidden], .installer [hidden] { display:none; }
+.installer p { flex:1; line-height:1.4; }
+.installer-non { background:none; border:none; color:var(--text-muted); font-size:16px; cursor:pointer; width:34px; height:34px; }
 
 /* RECHERCHE */
 .search-wrap { position:relative; display:inline-flex; align-items:center; width:100%; max-width:320px; }
@@ -215,6 +224,13 @@ a { text-decoration:none; color:inherit; }
       <span class="guest-hint">Mode invité — tes scores ne seront pas sauvegardés en ligne</span>
     </div>
 
+    <!-- Affiché par app/pwa.js quand le navigateur permet l'installation -->
+    <div class="installer" id="installer" hidden>
+      <p id="installer-texte">Installe Maths Hub sur ton appareil&nbsp;: tes jeux en plein écran, même hors ligne.</p>
+      <button class="btn-login" id="installer-btn">Installer</button>
+      <button class="installer-non" id="installer-non" aria-label="Ne plus proposer">✕</button>
+    </div>
+
     <div class="hero-top">
       <div>
         <div class="hero-title">Missions Mathématiques</div>
@@ -239,8 +255,12 @@ a { text-decoration:none; color:inherit; }
 <!-- CONTENU -->
 <main class="main">
   <div class="section">
-    <div class="section-title">Disponibles</div>
+    <div class="section-title">Jeux de maths</div>
     <div class="grid" id="grid-dispo"></div>
+  </div>
+  <div class="section" id="section-pause">
+    <div class="section-title">Pause détente</div>
+    <div class="grid" id="grid-pause"></div>
   </div>
   <div class="section" id="section-dev">
     <div class="section-title">En développement</div>
@@ -273,6 +293,7 @@ a { text-decoration:none; color:inherit; }
    Champs : id, titre, niveau, chapitre, description,
             image (chemin) ou imageClass+icon (placeholder),
             fichier (URL), disponible (bool), secretOnly (bool),
+            horsMaths (bool) : jeu sans rapport avec les maths, rangé dans « Pause détente »,
             masque (bool) : jeu inachevé, absent du hub (retirer pour le publier)
    ============================================================ */
 const JEUX = [
@@ -281,11 +302,12 @@ const JEUX = [
   { id:"chair-de-poule",titre:"Chair de Poule",        niveau:"Seconde",   chapitre:"Vecteurs",               description:"Le Manoir Blackwood te hante. Trouve la sortie en vecteurs avant de t'évanouir. Tile-based, vue iso.",          imageClass:"ph-chair", icon:"🏚️", fichier:"Chair_de_Poule/index.html",                     disponible:true, masque:true },
   { id:"enigma",     titre:"Projet Enigma",          niveau:"Terminale", chapitre:"Probabilités",           description:"Déchiffrez les communications secrètes avec les probabilités conditionnelles.",                               imageClass:"ph-enigma", icon:"🎲",     fichier:"#",                                    disponible:false, masque:true },
   { id:"matrice",    titre:"La Matrice",             niveau:"Terminale", chapitre:"Vecteurs & Espace",      description:"Naviguez en 3D avec les équations paramétriques pour trouver la sortie.",                                    imageClass:"ph-matrice",icon:"📊",     fichier:"#",                                    disponible:false, masque:true },
-  { id:"studiomusic",titre:"Karaoké Studio",          niveau:"Bonus",     chapitre:"Coaching vocal",         description:"Chante en karaoké sur des chansons du domaine public ou sur tes propres fichiers (jamais envoyés en ligne) : justesse en direct, mode Apprendre, transposition et éditeur de notes.", image:"Hors_Maths/La compagnie créole/La_compagnie_créole.png",     fichier:"Hors_Maths/La compagnie créole/chant.html",        disponible:true, secretOnly:true },
+  { id:"studiomusic",titre:"Karaoké Studio",          niveau:"Bonus",     chapitre:"Coaching vocal",         description:"Chante en karaoké sur des chansons du domaine public ou sur tes propres fichiers (jamais envoyés en ligne) : justesse en direct, mode Apprendre, transposition et éditeur de notes.", image:"Hors_Maths/La compagnie créole/La_compagnie_créole.png",     fichier:"Hors_Maths/La compagnie créole/chant.html",        disponible:true, secretOnly:true, horsMaths:true },
   { id:"neural_knockout",     titre:"Neural Knockout",   niveau:"Seconde",   chapitre:"Fonctions & Calcul", description:"Un duel où le calcul fait la différence : images, antécédents, pourcentages et calcul mental pour prendre l'avantage.", image:"neural_knockout/neural_knockout.png",       fichier:"neural_knockout/neural_knockout.html",  disponible:true  },
   { id:"casino",              titre:"The House of Chance",niveau:"Terminale", chapitre:"Probabilités",           description:"Parie sur tes calculs de probabilités. Si tu maîtrises les maths, la maison ne gagne pas toujours.",        imageClass:"ph-casino", icon:"🎰",     fichier:"Casino/index.html",                     disponible:true  },
   { id:"trigo-reflex",        titre:"Trigo · Reflex",          niveau:"Première", chapitre:"Trigonométrie",         description:"Deux modes : Reflex (angle donné, trouve la valeur) et Clic (valeur donnée, vise le cercle). Score à la vitesse.", image:"Trigo-reflex/trigo_reflex_thumbnail.png",      fichier:"Trigo-reflex/trigo-reflex.html",                        disponible:true  },
-  { id:"lecture-musique",     titre:"Lecture Musique",         niveau:"Bonus",    chapitre:"Solfège",               description:"Arcade de lecture de notes en clé de Sol, de Fa et d'Ut. Modes Classique, Infini, Sprint 60 s, changements de clés et jeux personnalisés sauvegardés sur ton compte.", imageClass:"ph-music", icon:"🎼",     fichier:"Hors_Maths/Lecture_Musique/lecture-musique.html",                  disponible:true, secretOnly:true },
+  { id:"abyssal-harvest",     titre:"Abyssal Harvest",         niveau:"Bonus",    chapitre:"Plongée & aventure",    description:"Plonge du bateau, remplis ton filet de perles et de reliques, et remonte avant la dernière bulle d'air. Cinq fonds marins, du lagon à la faille volcanique.", image:"Hors_Maths/Abyssal_Harvest/abyssal_harvest.jpg", fichier:"Hors_Maths/Abyssal_Harvest/index.html", disponible:true, horsMaths:true },
+  { id:"lecture-musique",     titre:"Lecture Musique",         niveau:"Bonus",    chapitre:"Solfège",               description:"Arcade de lecture de notes en clé de Sol, de Fa et d'Ut. Modes Classique, Infini, Sprint 60 s, changements de clés et jeux personnalisés sauvegardés sur ton compte.", imageClass:"ph-music", icon:"🎼",     fichier:"Hors_Maths/Lecture_Musique/lecture-musique.html",                  disponible:true, secretOnly:true, horsMaths:true },
 
 ];
 
@@ -321,8 +343,8 @@ function afficher() {
   const dispo = document.getElementById('grid-dispo');
   const dev   = document.getElementById('grid-dev');
   const q     = document.getElementById('search-input').value.trim().toLowerCase();
-  dispo.innerHTML = dev.innerHTML = '';
-  let nDev = 0;
+  const pause = document.getElementById('grid-pause');
+  dispo.innerHTML = dev.innerHTML = pause.innerHTML = '';
 
   JEUX.forEach(jeu => {
     if (jeu.masque) return;
@@ -331,10 +353,11 @@ function afficher() {
       if (filtreActif === 'Bonus' ? (!jeu.secretOnly && jeu.niveau !== 'Bonus') : jeu.niveau !== filtreActif) return;
     }
     if (q && !(jeu.titre+' '+jeu.chapitre+' '+(jeu.description||'')).toLowerCase().includes(q)) return;
-    jeu.disponible ? dispo.appendChild(creerCarte(jeu)) : (dev.appendChild(creerCarte(jeu)), nDev++);
+    (!jeu.disponible ? dev : jeu.horsMaths ? pause : dispo).appendChild(creerCarte(jeu));
   });
 
-  document.getElementById('section-dev').style.display = nDev ? '' : 'none';
+  // Une section vide ne s'affiche pas.
+  for (const grille of [dispo, pause, dev]) grille.parentElement.style.display = grille.children.length ? '' : 'none';
 }
 
 function filtrer(niveau) {
@@ -492,7 +515,8 @@ function setNavAccount({ loggedIn, username }) {
 
 async function init() {
   let session = null;
-  let supabaseReachable = true;
+  // Hors ligne (application installée), aucune connexion n'est possible : on reste sur le hub.
+  let supabaseReachable = navigator.onLine;
   try {
     const res = await supabase.auth.getSession();
     session = res?.data?.session ?? null;
@@ -575,5 +599,6 @@ init().catch(e => {
   setNavAccount({ loggedIn: false });
 });
 </script>
+<script src="app/pwa.js"></script>
 </body>
 </html>

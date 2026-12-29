@@ -34,7 +34,7 @@ def serve_repo():
 
 
 def url_for(base, rel_path, query=''):
-    """rel_path relatif à la racine du dépôt ; espaces et accents encodés (ex. 'La compagnie créole/chant.html')."""
+    """rel_path relatif à la racine du dépôt ; espaces et accents encodés (ex. 'Hors_Maths/La compagnie créole/chant.html')."""
     return base + '/' + urllib.parse.quote(rel_path) + (('?' + query) if query else '')
 
 

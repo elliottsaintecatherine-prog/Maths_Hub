@@ -2,7 +2,7 @@
 
 Jeu de Seconde : le joueur fuit un monstre en saisissant des vecteurs (coordonnées, somme de vecteurs, produit par un
 réel) à travers 10 actes. Restauré le 15/10/2026 depuis le commit 8afd6e7 (supprimé le 19/05/2026 par b39739f), puis
-mis à jour d'après la révision complète du 15/10/2026 (wiki : games/maths-hub-audit-2026-10-15, § 6).
+mis à jour d'après la révision complète du 15/10/2026 (wiki : reference/maths-hub-audit-2026-10-15, § 6).
 
 ## Stack
 - Vanilla JS + Canvas 2D (vue pseudo-3D à la troisième personne), scripts classiques, aucune bibliothèque
@@ -189,7 +189,7 @@ a1 → a2 → a3 → a4 → b1 → b2 → b3 → b4 → b5 → c1 → c2 → c3 
 > ni sfx.js. Cache des scripts : ?v=16 (groupe 1) à ?v=19 (groupe 4).
 > Note (d2) : seules les 3 lignes prévues de index.html changent (carte vecthorreur, carte chair-de-poule, .ph-chair).
 
-> Référence complète : voir `wiki/games/vecthorreur-prompts.md` dans l'Obsidian (créé à partir du PLAN du 15/10/2026).
+> Référence complète : voir `wiki/prompts/vecthorreur-prompts.md` dans l'Obsidian (créé à partir du PLAN du 15/10/2026).
 
 ---
 

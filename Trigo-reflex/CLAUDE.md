@@ -23,7 +23,7 @@ Maths_Hub/Trigo-reflex/
 ## VÉRIFICATION (éviter les tokens perdus)
 - Logique/algorithme → script Python `test_<id>.py` (4-6 assert)
   ```bash
-  cd "C:\Users\Herve\Documents\Elliott\Projet\Maths_Hub\Trigo-reflex" && PYTHONIOENCODING=utf-8 python test_<id>.py
+  cd Trigo-reflex && PYTHONIOENCODING=utf-8 python test_<id>.py
   ```
 - UI statique → relecture statique du code généré
 - Visuel indébuggable autrement → 1 seule tentative preview ; si chrome-error → Python

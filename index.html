@@ -3,21 +3,23 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
-<title>Scolaris — Hub</title>
+<title>Scolaris — Apprendre les maths en jouant</title>
+<meta name="description" content="Des jeux gratuits pour apprendre et réviser les maths du lycée : fonctions, vecteurs, trigonométrie et probabilités.">
+<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'><rect width='32' height='32' rx='8' fill='%236366f1'/><path d='M8 24V8l16 16z' fill='none' stroke='white' stroke-width='3' stroke-linejoin='round'/></svg>">
 <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800;900&display=swap" rel="stylesheet">
 <style>
 /* THÈME */
 :root {
   --bg:#111214; --bg-card:#18191f; --bg-hero:#111214; --nav-bg:#111214;
   --border:#1e2026; --border-2:#2a2d35;
-  --text:#e8e8e8; --text-muted:#44484f; --text-sub:#555b66;
-  --badge-bg:#222430; --badge-txt:#555;
+  --text:#e8e8e8; --text-muted:#8a909c; --text-sub:#9aa0ac;
+  --badge-bg:#222430; --badge-txt:#9aa0ac;
 }
 [data-theme="light"] {
   --bg:#f4f4f6; --bg-card:#fff; --bg-hero:#fff; --nav-bg:#fff;
   --border:#e4e4e8; --border-2:#d0d0d8;
-  --text:#111; --text-muted:#bbb; --text-sub:#aaa;
-  --badge-bg:#f0f0f4; --badge-txt:#999;
+  --text:#111; --text-muted:#6b7280; --text-sub:#5b616c;
+  --badge-bg:#f0f0f4; --badge-txt:#5b616c;
 }
 
 /* BASE */
@@ -123,9 +125,7 @@ a { text-decoration:none; color:inherit; }
 .ph-music  { background:linear-gradient(150deg,#001a12,#00341f); }
 .ph-neural { background:linear-gradient(150deg,#0a0012,#1a0033); }
 .ph-fight { background:linear-gradient(150deg,#0b1a2e,#0d2d4a); }
-.ph-zombie { background:linear-gradient(150deg,#0a1a00,#1a3300); }
 .ph-trigo  { background:linear-gradient(150deg,#0a0d18,#1a1f33); }
-.ph-chameleon { background:linear-gradient(150deg,#0a1f0a,#1a3d1a); }
 .ph-chair { background:linear-gradient(150deg,#2e0a00,#4a1500); }
 
 
@@ -160,6 +160,13 @@ a { text-decoration:none; color:inherit; }
   .hero-bottom { flex-direction:column; align-items:flex-start; }
   .grid { grid-template-columns:repeat(auto-fill,minmax(150px,1fr)); gap:10px; }
   .search-wrap { max-width:100%; }
+  /* Barre du haut : tout doit tenir dans 320 px */
+  .navbar { padding-left:10px; padding-right:10px; }
+  .nav-name, #nav-account-label { display:none; }
+  .nav-right { gap:5px; }
+  .btn-toggle { padding:6px 9px; }
+  .nav-balance { padding:5px 8px; font-size:12px; }
+  #theme-btn { width:34px; height:34px; padding:0 4px; line-height:32px; overflow:hidden; }  /* icône seule : le libellé passe à la ligne, masqué */
 }
 </style>
 </head>
@@ -211,7 +218,7 @@ a { text-decoration:none; color:inherit; }
     <div class="hero-top">
       <div>
         <div class="hero-title">Missions Mathématiques</div>
-        <div class="hero-sub">Élaboré par Elliott Sainte-Catherine · Lycée</div>
+        <div class="hero-sub">Apprends et révise les maths du lycée en jouant · Élaboré par Elliott Sainte-Catherine</div>
       </div>
     </div>
     <div class="hero-bottom">
@@ -265,21 +272,20 @@ a { text-decoration:none; color:inherit; }
    DATA — ajouter/modifier les jeux ici
    Champs : id, titre, niveau, chapitre, description,
             image (chemin) ou imageClass+icon (placeholder),
-            fichier (URL), disponible (bool), secretOnly (bool)
+            fichier (URL), disponible (bool), secretOnly (bool),
+            masque (bool) : jeu inachevé, absent du hub (retirer pour le publier)
    ============================================================ */
 const JEUX = [
   { id:"voleur",     titre:"Le Voleur de Copies",   niveau:"Seconde",   chapitre:"Fonctions & Graphiques", description:"Infiltrez le système du lycée. Résolvez des calculs d'images, lisez des graphiques et interceptez le voleur.", image:"Le_Voleur/le_voleur.png",              fichier:"Le_Voleur/le_voleur.html?jeu=Voleur",           disponible:true  },
   { id:"vecthorreur",titre:"Vecthorreur",            niveau:"Seconde",   chapitre:"Vecteurs",               description:"Calcule tes vecteurs pour fuir le monstre à travers 10 actes : coordonnées, somme de vecteurs et produit par un réel.", image:"Vecthorreur/vecthorreur.png",          fichier:"Vecthorreur/vecthorreur.html",                  disponible:true  },
-  { id:"chair-de-poule",titre:"Chair de Poule",        niveau:"Seconde",   chapitre:"Vecteurs",               description:"Le Manoir Blackwood te hante. Trouve la sortie en vecteurs avant de t'évanouir. Tile-based, vue iso.",          imageClass:"ph-chair", icon:"🏚️", fichier:"Chair_de_Poule/index.html",                     disponible:true  },
-  { id:"enigma",     titre:"Projet Enigma",          niveau:"Terminale", chapitre:"Probabilités",           description:"Déchiffrez les communications secrètes avec les probabilités conditionnelles.",                               imageClass:"ph-enigma", icon:"🎲",     fichier:"#",                                    disponible:false },
-  { id:"matrice",    titre:"La Matrice",             niveau:"Terminale", chapitre:"Vecteurs & Espace",      description:"Naviguez en 3D avec les équations paramétriques pour trouver la sortie.",                                    imageClass:"ph-matrice",icon:"📊",     fichier:"#",                                    disponible:false },
-  { id:"studiomusic",titre:"Karaoké Studio",          niveau:"Bonus",     chapitre:"Coaching vocal",         description:"Chante en karaoké sur des chansons du domaine public ou sur tes propres fichiers (jamais envoyés en ligne) : justesse en direct, mode Apprendre, transposition et éditeur de notes.", image:"La compagnie créole/La_compagnie_créole.png",     fichier:"La compagnie créole/chant.html",        disponible:true, secretOnly:true },
-  { id:"neural_knockout",     titre:"Neural Knockout",   niveau:"Seconde",   chapitre:"Général", description:"Battez vous contre vos amis à un jeu de reflexe et montrez leur qui est le plus fort.", image:"neural_knockout/neural_knockout.png",       fichier:"neural_knockout/neural_knockout.html",  disponible:true  },
+  { id:"chair-de-poule",titre:"Chair de Poule",        niveau:"Seconde",   chapitre:"Vecteurs",               description:"Le Manoir Blackwood te hante. Trouve la sortie en vecteurs avant de t'évanouir. Tile-based, vue iso.",          imageClass:"ph-chair", icon:"🏚️", fichier:"Chair_de_Poule/index.html",                     disponible:true, masque:true },
+  { id:"enigma",     titre:"Projet Enigma",          niveau:"Terminale", chapitre:"Probabilités",           description:"Déchiffrez les communications secrètes avec les probabilités conditionnelles.",                               imageClass:"ph-enigma", icon:"🎲",     fichier:"#",                                    disponible:false, masque:true },
+  { id:"matrice",    titre:"La Matrice",             niveau:"Terminale", chapitre:"Vecteurs & Espace",      description:"Naviguez en 3D avec les équations paramétriques pour trouver la sortie.",                                    imageClass:"ph-matrice",icon:"📊",     fichier:"#",                                    disponible:false, masque:true },
+  { id:"studiomusic",titre:"Karaoké Studio",          niveau:"Bonus",     chapitre:"Coaching vocal",         description:"Chante en karaoké sur des chansons du domaine public ou sur tes propres fichiers (jamais envoyés en ligne) : justesse en direct, mode Apprendre, transposition et éditeur de notes.", image:"Hors_Maths/La compagnie créole/La_compagnie_créole.png",     fichier:"Hors_Maths/La compagnie créole/chant.html",        disponible:true, secretOnly:true },
+  { id:"neural_knockout",     titre:"Neural Knockout",   niveau:"Seconde",   chapitre:"Fonctions & Calcul", description:"Un duel où le calcul fait la différence : images, antécédents, pourcentages et calcul mental pour prendre l'avantage.", image:"neural_knockout/neural_knockout.png",       fichier:"neural_knockout/neural_knockout.html",  disponible:true  },
   { id:"casino",              titre:"The House of Chance",niveau:"Terminale", chapitre:"Probabilités",           description:"Parie sur tes calculs de probabilités. Si tu maîtrises les maths, la maison ne gagne pas toujours.",        imageClass:"ph-casino", icon:"🎰",     fichier:"Casino/index.html",                     disponible:true  },
-  { id:"zombie-cafe",         titre:"Zombie Café Remasterisé", niveau:"Bonus", chapitre:"Gestion & Stratégie",   description:"Clone fidèle de Zombie Café (Beeline 2011). Gère ton café de zombies, inflige des raids et cuisine pour les clients.",  imageClass:"ph-zombie", icon:"🧟",     fichier:"Zombie Cafe remasterised/zombie-cafe-finale/index.html", disponible:true, secretOnly:true },
-  { id:"meccha-chameleon",    titre:"Meccha Chameleon",        niveau:"Bonus", chapitre:"Multijoueur",           description:"Peins-toi pour te fondre dans le décor et échappe aux chasseurs, ou débusque les caméléons avant la fin du chrono. 2 à 10 joueurs en ligne, ou solo contre des bots.", imageClass:"ph-chameleon", icon:"🦎", fichier:"Meccha_Chameleon/index.html", disponible:true, secretOnly:true },
   { id:"trigo-reflex",        titre:"Trigo · Reflex",          niveau:"Première", chapitre:"Trigonométrie",         description:"Deux modes : Reflex (angle donné, trouve la valeur) et Clic (valeur donnée, vise le cercle). Score à la vitesse.", image:"Trigo-reflex/trigo_reflex_thumbnail.png",      fichier:"Trigo-reflex/trigo-reflex.html",                        disponible:true  },
-  { id:"lecture-musique",     titre:"Lecture Musique",         niveau:"Bonus",    chapitre:"Solfège",               description:"Arcade de lecture de notes en clé de Sol, de Fa et d'Ut. Modes Classique, Infini, Sprint 60 s, changements de clés et jeux personnalisés sauvegardés sur ton compte.", imageClass:"ph-music", icon:"🎼",     fichier:"Lecture_Musique/lecture-musique.html",                  disponible:true, secretOnly:true },
+  { id:"lecture-musique",     titre:"Lecture Musique",         niveau:"Bonus",    chapitre:"Solfège",               description:"Arcade de lecture de notes en clé de Sol, de Fa et d'Ut. Modes Classique, Infini, Sprint 60 s, changements de clés et jeux personnalisés sauvegardés sur ton compte.", imageClass:"ph-music", icon:"🎼",     fichier:"Hors_Maths/Lecture_Musique/lecture-musique.html",                  disponible:true, secretOnly:true },
 
 ];
 
@@ -319,6 +325,7 @@ function afficher() {
   let nDev = 0;
 
   JEUX.forEach(jeu => {
+    if (jeu.masque) return;
     if (jeu.secretOnly && !secretUnlocked) return;
     if (filtreActif !== 'Tous') {
       if (filtreActif === 'Bonus' ? (!jeu.secretOnly && jeu.niveau !== 'Bonus') : jeu.niveau !== filtreActif) return;

@@ -65,7 +65,7 @@ plomberie classement.
 **Vérification** : `python test_classement.py` (9 assertions ; vérifie le scoring,
 les seuils de grade et la présence des appels d'API côté HTML).
 
-> Référence complète : voir `wiki/games/trigo-reflex-prompts.md` dans l'Obsidian.
+> Référence complète : voir `wiki/prompts/trigo-reflex-prompts.md` dans l'Obsidian.
 
 ---
 

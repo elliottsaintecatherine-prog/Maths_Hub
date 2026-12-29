@@ -273,8 +273,8 @@ bout en tuto et en jeu.
 
 ### Wiki Obsidian (références)
 - `escbrain/wiki/games/chair-de-poule.md` — page principale
-- `escbrain/wiki/games/manoir-blackwood-salles.md` — agencement des salles
-- `escbrain/wiki/games/chair-de-poule-workflow-images.md` — procédure images Gemini
+- `escbrain/wiki/reference/manoir-blackwood-salles.md` — agencement des salles
+- `escbrain/wiki/reference/chair-de-poule-workflow-images.md` — procédure images Gemini
 
 Les prompts micro-tasks (P1-P17, R1-R6) ont été supprimés le 2026-05-22 (jeu trop
 avancé, ils créaient de la confusion entre étapes faites et obsolètes).

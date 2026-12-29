@@ -3,7 +3,7 @@
 Karaoké avec détection de justesse en temps réel, mode Apprendre, Guitar Hero, comparaison avec la voix guide, Duo,
 transposition et éditeur de notes. Depuis le 15/10/2026 : plus aucun enregistrement commercial dans le dépôt ;
 3 chansons du domaine public synthétisées dans le navigateur + import local des fichiers de l'élève (jamais envoyés).
-Mis à jour d'après la révision complète du 15/10/2026 (wiki : games/maths-hub-audit-2026-10-15, § 9).
+Mis à jour d'après la révision complète du 15/10/2026 (wiki : reference/maths-hub-audit-2026-10-15, § 9).
 
 ## Stack
 - Vanilla JS + Web Audio + Canvas 2D, scripts classiques, Tone.js 14.8.49 hébergé dans vendor/ (MIT)
@@ -185,7 +185,7 @@ a1 → a2 → a3 → a4 → a5 → b1 → b2 → b3 → b4 → c1 → c2 → c3 
 | d2  | Hub : carte Karaoké et affiche 800 x 500                           | [x]    |
 | d3  | CLAUDE.md final et récapitulatif des tests                         | [x]    |
 
-> Référence complète : voir `wiki/games/karaoke-studio-prompts.md` dans l'Obsidian (créé à partir du PLAN du 15/10/2026).
+> Référence complète : voir `wiki/prompts/karaoke-studio-prompts.md` dans l'Obsidian (créé à partir du PLAN du 15/10/2026).
 
 Notes d'exécution (écarts au PLAN et précisions) :
 > Note (a1) : patch 118d8f4 appliqué avec `git apply` (sans toucher à l'index) ; `testlib.py` = copie exacte du harnais commun.

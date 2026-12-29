@@ -1,0 +1,20 @@
+{
+  "version": 1,
+  "sprites": {
+    "boat": {"file": "sprites/boat.png", "w": 512, "h": 320, "pivot": [0.5, 0.672], "worldWidth": 260},
+    "clam_closed": {"file": "sprites/clam_closed.png", "w": 256, "h": 256, "pivot": [0.5, 0.92], "worldWidth": 84},
+    "clam_half": {"file": "sprites/clam_half.png", "w": 256, "h": 256, "pivot": [0.5, 0.92], "worldWidth": 84},
+    "clam_open": {"file": "sprites/clam_open.png", "w": 256, "h": 256, "pivot": [0.5, 0.92], "worldWidth": 84},
+    "chest_closed": {"file": "sprites/chest_closed.png", "w": 256, "h": 256, "pivot": [0.5, 0.92], "worldWidth": 84},
+    "chest_open": {"file": "sprites/chest_open.png", "w": 256, "h": 256, "pivot": [0.5, 0.92], "worldWidth": 84},
+    "mine": {"file": "sprites/mine.png", "w": 256, "h": 256, "pivot": [0.5, 0.47], "worldWidth": 72},
+    "pearl_white": {"file": "sprites/pearl_white.png", "w": 128, "h": 128, "pivot": [0.5, 0.5], "worldWidth": 34},
+    "pearl_blue": {"file": "sprites/pearl_blue.png", "w": 128, "h": 128, "pivot": [0.5, 0.5], "worldWidth": 34},
+    "pearl_gold": {"file": "sprites/pearl_gold.png", "w": 128, "h": 128, "pivot": [0.5, 0.5], "worldWidth": 34},
+    "pearl_black": {"file": "sprites/pearl_black.png", "w": 128, "h": 128, "pivot": [0.5, 0.5], "worldWidth": 34},
+    "pearl_mythic": {"file": "sprites/pearl_mythic.png", "w": 128, "h": 128, "pivot": [0.5, 0.5], "worldWidth": 34},
+    "shark": {"file": "sprites/shark.png", "w": 512, "h": 256, "pivot": [0.5, 0.53], "worldWidth": 190},
+    "anglerfish": {"file": "sprites/anglerfish.png", "w": 384, "h": 288, "pivot": [0.5, 0.52], "worldWidth": 132},
+    "jellyfish": {"file": "sprites/jellyfish.png", "w": 256, "h": 256, "pivot": [0.5, 0.5], "worldWidth": 78}
+  }
+}

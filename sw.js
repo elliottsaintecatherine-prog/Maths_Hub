@@ -1,15 +1,16 @@
 /**
  * Service worker du hub : rend l'application installable et jouable hors ligne.
  *
- * - Pages et code : réseau d'abord, copie locale si le réseau manque ou tarde. En ligne, on a
+ * - Pages et code : réseau d'abord, copie locale si le réseau manque. En ligne, on a
  *   donc toujours la dernière version, sans rien à changer ici quand un jeu est mis à jour.
  * - Images, sons, polices et bibliothèques externes : copie locale d'abord, rafraîchie ensuite.
  * - Comptes et scores (Supabase) : jamais interceptés.
  *
  * Un jeu ouvert une fois en ligne reste jouable hors ligne. Changer CACHE vide les copies.
  */
-const CACHE = 'maths-hub-v1';
-const DELAI_RESEAU_MS = 5000;
+const CACHE = 'maths-hub-v2';
+/** Un réseau lent n'est pas une panne : rouvrir trop vite la copie ferait jouer à une ancienne version. */
+const DELAI_RESEAU_MS = 25000;
 
 const SOCLE = [
   './', 'index.html', 'login.html', 'profile.html', 'economy.js', 'auth/supabase.js', 'shared/competences.js',
@@ -85,6 +86,8 @@ async function reseauDabord(event) {
   const page = pageDe(event);
   const navigation = request.mode === 'navigate';
   const copie = await enCache(request).catch(() => undefined);
+  // Appareil hors ligne : la copie tout de suite, sans attendre.
+  if (navigation && copie && self.navigator.onLine === false) page.copie = true;
   if (page.copie && copie) return copie;
   page.enCours++;
   const reseau = fetch(request, { cache: 'no-cache' }).then((response) => {

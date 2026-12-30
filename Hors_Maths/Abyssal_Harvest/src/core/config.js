@@ -4,7 +4,7 @@
  * Axe y vers le bas ; la surface de l'eau est à y = 0, l'air est à y < 0.
  */
 export const GAME_TITLE = 'Abyssal Harvest';
-export const GAME_VERSION = '1.0.0';
+export const GAME_VERSION = '1.3.0';
 
 /** URL du classement en ligne. Vide = module réseau totalement désactivé. */
 export const LEADERBOARD_URL = '';

@@ -1,0 +1,39 @@
+/** Trouvailles du cimetière d'épaves. */
+import { M, ball, dot, ln, pat, rays, ring, rod, shine, vol } from './kit.js';
+
+export const epaves = {
+  rivet(g) { g.save(); g.rotate(0.5); vol(g, 'M-5,-6 H5 V16 L0,20 L-5,16 Z', M.iron, { dark: 3 }); vol(g, 'M-15,-6 C-14,-18 14,-18 15,-6 Z', M.iron); ln(g, 'M-4,2 h8 M-4,8 h8', M.copper.base, 2); g.restore(); },
+  tasse(g) {
+    ln(g, 'M11,-6 C22,-9 22,10 10,8', M.blue.ink, 7); ln(g, 'M11,-6 C22,-9 22,10 10,8', M.bone.base, 3); vol(g, 'M-16,-11 H13 L11,14 C8,18 -11,18 -14,14 Z', M.bone); pat(g, 'M-16,-11 C-9,-16 6,-16 13,-11 C6,-7 -9,-7 -16,-11 Z', M.blue.base, M.bone.ink); pat(g, 'M-14,6 l5,2 l-2,5 l4,4 C-11,17 -14,16 -14.4,13 Z', M.iron.base); ln(g, 'M-14,-3 H11', M.blue.base, 2);
+  },
+  poulie(g) {
+    ln(g, 'M0,-15 a4,4 0 1 1 .1,0', M.iron.ink, 5); ln(g, 'M0,-15 a4,4 0 1 1 .1,0', M.iron.base, 1.8); vol(g, 'M0,-16 C11,-14 15,-4 14,4 C13,13 7,20 0,20 C-7,20 -13,13 -14,4 C-15,-4 -11,-14 0,-16 Z', M.wood); dot(g, 0, 2, 9, M.wood.shade, M.wood.ink); dot(g, 0, 2, 3.4, M.iron.light, M.wood.ink); rod(g, 'M-9,2 V22 M9,2 V20', M.sand, 2.2);
+  },
+  ecrou(g) { vol(g, 'M-9,-18 H9 L19,0 L9,18 H-9 L-19,0 Z', M.brass); dot(g, 0, 0, 8, M.night.shade, M.brass.ink, 2.6); ln(g, 'M-6,-2 a6.4,6.4 0 0 1 9,-4', M.brass.light, 1.6); ln(g, 'M-14,3 L-8,14', M.brass.shade, 2.4); },
+  encrier(g) { vol(g, 'M-7,-10 H7 V-6 C14,-5 17,0 17,7 V15 C17,19 -17,19 -17,15 V7 C-17,0 -14,-5 -7,-6 Z', M.glass); pat(g, 'M-14,5 C-6,2 6,8 14,4 V14 C13,16 -13,16 -14,14 Z', M.night.base); vol(g, 'M-6,-20 H6 L5,-9 H-5 Z', M.wood, { lw: 2.2 }); shine(g, -10, 1, 2.4, 1.6); ln(g, 'M8,-4 C14,-14 18,-18 21,-22', M.paper.ink, 4); ln(g, 'M8,-4 C14,-14 18,-18 21,-22', M.paper.base, 1.8); },
+  assiette(g) { vol(g, 'M19,0 A19,19 0 1 1 8,-17.2 L11,-9 L15,-11.6 A19,19 0 0 1 19,0 Z', M.bone); ring(g, 0, 0, 14.6, M.blue.base, 2.2); ring(g, 0, 0, 9, M.bone.shade, 1.5); ln(g, 'M0,-4 V5 M-3,-1.4 H3 M-4.6,2 Q0,7.6 4.6,2', M.blue.base, 1.8); },
+  maillon(g) { g.save(); g.rotate(0.7); ln(g, 'M-7,-10 C-7,-21 7,-21 7,-10 V10 C7,21 -7,21 -7,10 Z', M.iron.ink, 11); ln(g, 'M-7,-10 C-7,-21 7,-21 7,-10 V10 C7,21 -7,21 -7,10 Z', M.iron.base, 6); ln(g, 'M-8.6,8 V-10 C-8,-19 1,-20 4,-17', M.iron.light, 1.8); g.restore(); for (const [x, y] of [[-10, 8], [8, 9], [12, -8]]) dot(g, x, y, 1.6, M.copper.base); },
+  longue_vue(g) { g.save(); g.rotate(-0.6); vol(g, 'M-22,-4 H-8 V4 H-22 Z', M.brass, { dark: 3 }); vol(g, 'M-9,-6 H6 V6 H-9 Z', M.wood, { dark: 3 }); vol(g, 'M5,-8.4 H20 V8.4 H5 Z', M.brass, { dark: 4 }); pat(g, 'M20,-8.4 C24,-4 24,4 20,8.4 Z', M.blue.light, M.brass.ink); ln(g, 'M9,-8 V8 M-4,-6 V6', M.brass.ink, 1.6); g.restore(); },
+  cavalier(g) { vol(g, 'M-12,20 H12 L9,13 H-9 Z', M.bone); vol(g, 'M-8,13 C-9,5 -2,1 -1,-3 C-5,-2 -9,2 -13,-1 C-16,-4 -9,-12 -5,-17 L-3,-22 L2,-17 C12,-14 14,-2 9,13 Z', M.bone); dot(g, -4, -11, 1.6, M.bone.ink); ln(g, 'M3,-15 C8,-11 9,-4 8,3 M-11,-3 l3,-1', M.bone.ink, 1.6); },
+  chope(g) { ln(g, 'M11,-8 C22,-10 22,12 10,10', M.silver.ink, 7.6); ln(g, 'M11,-8 C22,-10 22,12 10,10', M.silver.base, 3.4); vol(g, 'M-14,-16 H12 L14,18 H-16 Z', M.silver); ln(g, 'M-14,-9 H12 M-15.6,11 H13', M.silver.ink, 1.7); ln(g, 'M-11,5 V-3 L-8,1 L-5,-3 V5 M1,5 a3.2,4 0 1 1 .1,0 M8,-3 V5', M.silver.ink, 1.7); },
+  casquette(g) { vol(g, 'M-20,-3 C-22,-13 -10,-18 0,-18 C10,-18 22,-13 20,-3 L14,3 H-14 Z', M.bone); pat(g, 'M-15,1 C-6,-3 6,-3 15,1 V8 C6,4 -6,4 -15,8 Z', M.night.base, M.night.ink); vol(g, 'M-15,8 C-6,4 6,4 15,8 C11,16 -11,16 -15,8 Z', M.black, { dark: 3 }); vol(g, 'M0,-12 C5,-11 5,-3 0,-1 C-5,-3 -5,-11 0,-12 Z', M.gold, { lw: 1.8, dark: 2, lit: 1 }); ln(g, 'M0,-9.6 v6 M-2,-8 h4', M.gold.ink, 1.2); },
+  sifflet(g) { ln(g, 'M-14,-2 a4,4 0 1 1 -.1,0', M.brass.ink, 4.4); vol(g, 'M-10,-7 H20 V1 H8 C8,12 -2,17 -9,13 C-16,9 -16,-4 -10,-7 Z', M.silver); pat(g, 'M4,-7 h6 l-3,6 Z', M.night.shade, M.silver.ink, 1.6); dot(g, -4, 4, 4.4, M.night.base, M.silver.ink); dot(g, -3, 5, 2, M.red.base); ln(g, 'M-18,-4 C-23,4 -14,12 -20,20', M.red.base, 2.4); },
+  cadenas(g) { ln(g, 'M-8,-2 V-9 C-8,-21 8,-21 8,-9 V-2', M.iron.ink, 8.4); ln(g, 'M-8,-2 V-9 C-8,-21 8,-21 8,-9 V-2', M.iron.light, 4); vol(g, 'M-15,-3 H15 V13 C15,20 -15,20 -15,13 Z', M.copper); dot(g, 0, 5, 3.2, M.copper.ink); pat(g, 'M-1.8,5 h3.6 l1.2,8 h-6 Z', M.copper.ink); dot(g, -11, 1, 1.2, M.copper.ink); dot(g, 11, 1, 1.2, M.copper.ink); },
+  navire_bouteille(g) {
+    vol(g, 'M-21,-8 C-21,-11 7,-13 11,-6 L17,-4 V4 L11,6 C7,13 -21,11 -21,8 Z', M.glass, { dark: 4 }); vol(g, 'M16,-4.6 H22 V4.6 H16 Z', M.wood, { lw: 2 }); pat(g, 'M-17,3 H5 L1,8 H-13 Z', M.wood.base, M.wood.ink, 1.6); ln(g, 'M-11,3 V-8 M-4,3 V-9', M.wood.ink, 1.6); pat(g, 'M-10,-7 L-5,-1 H-10 Z M-3,-8 L4,0 H-3 Z', M.paper.light, M.wood.ink, 1.3); ln(g, 'M-18,-6.6 C-12,-9 -4,-9 2,-8', '#fffdf4', 1.8);
+  },
+  gouvernail(g) { for (let i = 0; i < 8; i++) { g.save(); g.rotate((i * Math.PI) / 4); rod(g, 'M0,-4 V-16', M.wood, 2.2); dot(g, 0, -20, 2.8, M.wood.light, M.wood.ink, 1.8); g.restore(); } ring(g, 0, 0, 12, M.wood.ink, 7.4); ring(g, 0, 0, 12, M.wood.base, 3.8); dot(g, 0, 0, 4.8, M.brass.base, M.brass.ink, 2.2); },
+  phonographe(g) { vol(g, 'M-3,2 C-4,-4 -2,-8 -10,-12 C-4,-22 14,-23 20,-14 C16,-8 6,-4 3,2 Z', M.brass); pat(g, 'M-10,-12 C-2,-17 12,-19 20,-14 C12,-9 -2,-8 -10,-12 Z', M.brass.shade, M.brass.ink); ln(g, 'M0,2 V7 L-6,8', M.brass.ink, 3.4); vol(g, 'M-17,10 H14 V20 H-17 Z', M.wood); pat(g, 'M-15,10 C-13,5 9,5 11,10 Z', M.black.base, M.black.ink, 1.8); ln(g, 'M14,15 H19 V11', M.iron.ink, 2.4); },
+  medaille(g) { pat(g, 'M-12,-22 H-3 L4,-4 L-3,-1 Z', M.blue.base, M.blue.ink); pat(g, 'M12,-22 H3 L-4,-4 L3,-1 Z', M.red.base, M.red.ink); ball(g, 0, 8, 13, M.gold); ring(g, 0, 8, 8.6, M.gold.shade, 1.6); ln(g, 'M0,3 a5,5 0 1 1 -.1,0', M.red.base, 3); ln(g, 'M0,3 v2 M5,8 h-2 M0,13 v-2 M-5,8 h2', '#fffdf4', 2.4); },
+  casque(g) { vol(g, 'M-19,20 C-19,12 -14,10 -14,8 H14 C14,10 19,12 19,20 Z', M.brass); ball(g, 0, -4, 16, M.copper); dot(g, 0, -4, 8.6, M.brass.base, M.copper.ink, 2.4); dot(g, 0, -4, 5.6, M.blue.base, M.copper.ink); ln(g, 'M-3,-6 l3,-2.6', M.blue.light, 2); dot(g, -14, -4, 3.4, M.blue.shade, M.copper.ink); dot(g, 14, -4, 3.4, M.blue.shade, M.copper.ink); dot(g, 0, -17.6, 2.8, M.brass.base, M.copper.ink); for (const x of [-12, -4, 4, 12]) dot(g, x, 15, 1.6, M.brass.light, M.brass.ink, 1.2); },
+  automate(g) { rod(g, 'M-6,-2 C-13,-5 -14,-12 -11,-18 M6,-2 C13,1 16,-3 18,-8 M-2,12 L-4,21 M3,12 L11,17', M.brass, 2.4); vol(g, 'M-7,-4 H7 L11,12 C4,15 -4,15 -11,12 Z', M.rose); vol(g, 'M-6,-16 H6 V-5 H-6 Z', M.brass, { dark: 3 }); dot(g, -2.4, -11, 1.4, M.night.shade); dot(g, 2.6, -11, 1.4, M.night.shade); ln(g, 'M-2.6,-7.6 h5.2', M.brass.ink, 1.3); dot(g, 0, -19, 2, M.red.base, M.brass.ink, 1.6); rod(g, 'M9,5 H17 M17,2 V8', M.iron, 1.6); },
+  figure(g) {
+    // Buste de profil, bras ouverts vers l'avant, chevelure rejetée en arrière.
+    vol(g, 'M-2,-20 C-10,-21 -15,-14 -14,-7 C-14,0 -19,3 -21,9 C-15,10 -9,7 -7,1 L-4,-8 Z', M.copper, { lw: 2.4 });
+    vol(g, 'M-8,21 C-10,13 -8,6 -6,1 C-4,-1 -3,-3 -4,-6 L6,-6 C5,-3 7,-1 9,1 C12,6 9,13 3,21 Z', M.gold);
+    vol(g, 'M-4,-19 C3,-22 9,-18 8,-12 L10,-9 L8,-8 C8,-5 4,-3 0,-4 C-5,-5 -7,-14 -4,-19 Z', M.gold, { lw: 2.4, dark: 3 });
+    rod(g, 'M7,3 C12,4 15,1 21,-3', M.gold, 3); dot(g, 4.4, -13, 1.3, M.gold.ink); ln(g, 'M-6,8 C-1,11 4,11 9,8 M-7,14 C-2,17 2,17 6,15', M.gold.shade, 1.8);
+    pat(g, 'M-7,-20 L-5,-24 L-1,-21 L3,-24 L6,-19 C2,-21 -3,-21 -7,-20 Z', M.red.base, M.gold.ink, 1.7);
+  },
+  polaire(g) { rays(g); vol(g, 'M-4,-16 V-11 C-12,-9 -14,-2 -14,4 C-14,12 -8,17 0,17 C8,17 14,12 14,4 C14,-2 12,-9 4,-11 V-16 Z', M.night, { dark: 5 }); pat(g, 'M0,-8 L2.6,1.4 L12,4 L2.6,6.6 L0,16 L-2.6,6.6 L-12,4 L-2.6,1.4 Z', '#fff3bd', M.gold.ink, 1.7); vol(g, 'M-5,-23 H5 L4.4,-15 H-4.4 Z', M.wood, { lw: 2 }); for (const [x, y] of [[-8, -3], [8, -2], [-7, 11]]) dot(g, x, y, 1, M.night.light); }
+};

@@ -14,6 +14,7 @@ const banked = (result) => result?.outcome === 'banked';
 const items = (result) => (Array.isArray(result?.items) ? result.items : []);
 const starCount = (save) => Object.values(save?.levels ?? {}).reduce((sum, level) => sum + (level?.stars?.length ?? 0), 0);
 
+const FIND_IDS = ITEM_ORDER.filter((id) => id.startsWith('find_'));
 const RELICS = ITEM_ORDER.filter((id) => ITEMS[id].rarity === 'relic');
 
 /** @type {readonly import('../core/types.js').AchievementDef[]} */
@@ -86,8 +87,20 @@ export const ACHIEVEMENTS = Object.freeze([
     test: (save) => RELICS.every((id) => owned(save, id) >= 1)
   },
   {
-    id: 'codex', name: 'Rien ne manque', description: 'Compléter le Codex.',
-    test: (save) => ITEM_ORDER.every((id) => owned(save, id) >= 1)
+    id: 'codex', name: 'Rien ne manque', description: 'Compléter le musée, sans compter les ultra-rares.',
+    test: (save) => ITEM_ORDER.every((id) => ITEMS[id].rarity === 'ultra' || owned(save, id) >= 1)
+  },
+  {
+    id: 'finds_30', name: 'Cabinet de curiosités', description: 'Réunir 30 trouvailles différentes.',
+    test: (save) => FIND_IDS.filter((id) => owned(save, id) >= 1).length >= 30
+  },
+  {
+    id: 'legendary', name: 'On ne me croira pas', description: 'Rapporter une trouvaille légendaire.',
+    test: (save) => FIND_IDS.some((id) => ITEMS[id].rarity === 'legendary' && owned(save, id) >= 1)
+  },
+  {
+    id: 'ultra', name: 'Un sur cent mille', description: 'Mettre la main sur un objet ultra-rare.',
+    test: (save) => FIND_IDS.some((id) => ITEMS[id].rarity === 'ultra' && owned(save, id) >= 1)
   },
   {
     id: 'gold_10k', name: 'Bas de laine', description: 'Gagner 10 000 perles au total.',

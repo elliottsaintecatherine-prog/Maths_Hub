@@ -473,7 +473,7 @@ export function createSprites({ assets }) {
     lootSignal(g, e, env) {
       const bob = env.calm ? 0 : Math.sin(env.t * 2.1 + e.id * 1.7) * 2.6;
       const c = LOOT[e.rarity] ?? LOOT.white;
-      const r = e.rarity === 'relic' ? 24 : e.rarity === 'treasure' ? 15 : 8;
+      const r = e.rarity === 'relic' ? 24 : e.rarity === 'treasure' || e.itemId.startsWith('find_') ? 15 : 8;
       setLine(g, c.light, 2.4);
       g.beginPath(); g.arc(0, bob, r, 3.3, 4.9); g.stroke();
       disc(g, -r * 0.4, bob - r * 0.45, 2, LOOT.white.light);

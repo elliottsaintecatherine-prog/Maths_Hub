@@ -1,5 +1,6 @@
 /** Butin : perles (diamètre 20), trésors et reliques (boîte de 48 centrée sur l'origine). */
 import { LOOT, LINE, PROPS, DIVER, alpha, mix } from '../theme.js';
+import { FIND_ART } from './finds/index.js';
 import { TAU, P, cel, flat, disc, line, strokeP, setLine, hatch } from './shapes.js';
 
 const T = LOOT.treasure;
@@ -175,6 +176,7 @@ const PEARL = /^pearl_(\w+)$/;
 export function drawItem(g, id, { turn = 0, ring = true } = {}) {
   const pearl = PEARL.exec(id);
   if (pearl) return drawPearl(g, pearl[1], turn);
+  if (id.startsWith('find_')) { FIND_ART[id]?.(g); return undefined; }
   const relic = id.startsWith('relic_');
   if (relic && ring) {
     setLine(g, BRONZE.ink, 6); g.beginPath(); g.arc(0, 0, 27, 0, TAU); g.stroke();

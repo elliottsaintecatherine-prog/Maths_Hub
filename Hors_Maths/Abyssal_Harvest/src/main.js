@@ -216,7 +216,7 @@ function startDive(levelId, { training = false } = {}) {
   const { grade, gear } = progression.save;
   deck = createDeck({ grade, biome: levelId, seed });
   closeExercise();
-  dive = createDive({ level, stats: progression.stats(), gear, bus, view: renderer.view, seed, grade, training });
+  dive = createDive({ level, stats: progression.stats(), gear, bus, view: renderer.view, seed, grade, training, finds: true });
   renderer.setLevel(level);
   audio.setScene('dive', levelId);
   menus.hide();
@@ -283,6 +283,7 @@ const freeze = (seconds) => { if (!getSettings().reducedMotion) loop.hitstop(sec
 bus.on(EVENTS.HURT, () => freeze(0.07));
 bus.on(EVENTS.CHEST_OPEN, () => freeze(0.06));
 bus.on(EVENTS.RELIC, () => freeze(0.09));
+bus.on(EVENTS.PICKUP, ({ rarity }) => { if (rarity === 'legendary') freeze(0.15); else if (rarity === 'ultra') freeze(0.45); });
 bus.on(EVENTS.MINE_EXPLODE, () => freeze(0.05));
 
 function resize() {

@@ -557,3 +557,14 @@ test('déblocage : perles et exercices réussis, sans refermer un lieu déjà vi
   old.save.levels.kelp.dives = 2;
   assert.equal(old.isUnlocked('kelp'), true);
 });
+
+test('ultra-rare : gardé au musée même si la plongée est perdue, sauf en entraînement', () => {
+  const { progression } = setup();
+  const items = [item('find_lagon_larme'), item('find_lagon_cauri')];
+  const applied = progression.applyResult(dive({ outcome: 'drowned', items, gold: 0, score: 0 }));
+  assert.deepEqual(applied.newItems, ['find_lagon_larme']);
+  assert.deepEqual(progression.save.collection, { find_lagon_larme: 1 });
+  assert.ok(progression.save.achievements.ultra);
+  progression.applyResult(dive({ training: true, items }));
+  assert.equal(progression.save.collection.find_lagon_larme, 1);
+});

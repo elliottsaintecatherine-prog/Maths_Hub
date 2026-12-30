@@ -25,10 +25,12 @@ const PLACES = {
 };
 
 /** Hauteur de base par rareté, en Hz ; le combo monte ensuite dans la gamme. */
-const PEARL_NOTE = { white: 587.3, blue: 659.3, gold: 784, black: 523.3, mythic: 880 };
+const PEARL_NOTE = { common: 587.3, uncommon: 659.3, rare: 784, epic: 880, white: 587.3, blue: 659.3, gold: 784, black: 523.3, mythic: 880 };
 const COMBO_STEPS = [0, 2, 4, 7, 9];
 const FANFARES = {
   relic: { root: 392, steps: [0, 4, 7, 12, 16], pace: 0.13, tail: 1.6 },
+  legendary: { root: 440, steps: [0, 4, 7, 11, 14, 19], pace: 0.12, tail: 1.9 },
+  ultra: { root: 392, steps: [0, 7, 12, 16, 19, 24, 28, 31], pace: 0.16, tail: 3 },
   star: { root: 523.3, steps: [0, 7, 12], pace: 0.11, tail: 0.9 },
   achievement: { root: 440, steps: [0, 5, 9, 12], pace: 0.1, tail: 1.1 },
   unlock: { root: 349.2, steps: [0, 7, 9, 12], pace: 0.12, tail: 1.2 }
@@ -528,6 +530,7 @@ export function createAudio({ bus, getSettings, createContext = defaultContext }
       if (force > 0.12) play({ minor: true }, (s) => thud(s, { hz: 105, g: 0.12 + 0.2 * force, d: 0.13 }));
     },
     [EVENTS.PICKUP]: ({ rarity, combo = 1 }) => {
+      if (rarity === 'legendary' || rarity === 'ultra') { fanfare(FANFARES[rarity]); return; }
       const step = COMBO_STEPS[Math.min(5, Math.max(1, combo)) - 1];
       if (rarity === 'treasure' || rarity === 'relic') {
         play({ clear: true, echo: 0.1 }, (s) => {

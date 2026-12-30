@@ -244,8 +244,16 @@ kbd {
 .tab[aria-selected="true"] { background: var(--paper); color: var(--ink); }
 .tabs { gap: 6px; }
 .tabpanel { display: grid; min-height: min(560px, 74vh); }
-.museum { display: grid; grid-template-columns: 1fr 300px; gap: 20px; align-items: stretch; }
-.cabinet { display: grid; gap: 14px; }
+.museum { display: grid; grid-template-rows: auto 1fr; grid-template-columns: 1fr 300px; gap: 20px; align-items: stretch; }
+.rooms { grid-column: 1 / -1; display: grid; grid-template-columns: repeat(6, 1fr); gap: 6px; }
+.room { display: grid; justify-items: center; align-content: center; min-height: 48px; padding: 3px 4px; font: 700 16px/1.15 var(--body); background: var(--woodDark); color: var(--textOnWood); border: 3px solid var(--ink); border-radius: 3px; }
+.room[aria-pressed="true"] { background: var(--brass); color: var(--textOnBrass); }
+.room__count { font-size: 14px; font-variant-numeric: tabular-nums; }
+/* La rareté se lit au liseré du casier, et en toutes lettres sur l'étiquette. */
+.drawer__cells--finds { grid-template-columns: repeat(7, 1fr) !important; }
+.cell--uncommon { border-top-color: #5a7434; } .cell--rare { border-top-color: #335c94; } .cell--epic { border-top-color: #b0628f; }
+.cell--legendary { border-top-color: #eab23a; } .cell--ultra { border-top-color: #e4552f; box-shadow: inset 0 0 0 3px #e4552f; }
+.cabinet { display: grid; gap: 14px; align-content: start; }
 .drawer__title { font: 400 20px/1.2 var(--title); margin-bottom: 6px; }
 .drawer__cells { display: grid; grid-template-columns: repeat(5, 1fr); gap: 6px; padding: 6px; background: var(--ink); border-radius: 3px; }
 .cell { position: relative; display: grid; place-items: center; height: clamp(78px, 14.2vh, 124px); padding: 0; border: 0; border-top: 6px solid #2a180f; background: var(--woodDark); color: var(--textOnWood); }
@@ -876,6 +884,14 @@ input[type="text"] { width: 100%; min-height: 44px; padding: 4px 12px; font-weig
 /* Étiquette de succès pendant une plongée au doigt : ni sur le combo, ni sur la distance du bateau */
 @media (orientation: portrait) { .game:has(.touch:not([hidden])) .toast { top: calc(300px + var(--safe-t)); } }
 @media (max-height: 500px) { .game:has(.touch:not([hidden])) .toast { max-width: min(300px, 45vw); } }
+
+@media (max-width: 720px) {
+  .rooms { grid-template-columns: repeat(3, 1fr); }
+  .museum { grid-template-rows: none; }
+  .drawer__cells--finds { gap: 3px; padding: 4px; }
+  .drawer__cells--finds .cell { height: 60px; }
+  .drawer__cells--finds .cell__count { right: 1px; bottom: 1px; font-size: 14px; padding: 0 3px; }
+}
 
 /* Perles déposées, puis exercices justes, l'un sous l'autre */
 .strip__count { text-align: center; line-height: 1.2; }

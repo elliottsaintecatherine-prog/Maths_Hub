@@ -6,6 +6,7 @@ import { BASE_STATS, BOAT_ZONE, PHYSICS, PX_PER_M, SCORE_PER_METRE, challengeRul
 import { MAX_MULTIPLIER, M_BIOME, M_GRADE, createWallet, moneyCombo, reward } from '../src/core/currency.js';
 import { MASTERY, career, firstUpgrade, simulate, spread } from '../tools/balance/simulate.mjs';
 import { LOOT } from '../src/render/theme.js';
+import { FINDS, FIND_RARITIES, ODDS, ODDS_TOTAL, drawFind, oddsOf } from '../src/data/finds.js';
 import { ITEMS, ITEM_ORDER, getItem } from '../src/data/items.js';
 import { GEARS, UPGRADES, computeStats } from '../src/data/upgrades.js';
 import { ACHIEVEMENTS } from '../src/data/achievements.js';
@@ -53,16 +54,47 @@ test('objets : schéma, ordre et reliques', () => {
     assert.equal(item.id, id);
     assert.ok(item.name && item.description.length > 20, id);
     assert.ok(LOOT[item.rarity], `${id} : rareté`);
-    assert.ok(Number.isInteger(item.value) && item.value > 0 && Number.isInteger(item.weight) && item.weight > 0, id);
+    assert.ok(Number.isInteger(item.value) && item.value > 0 && Number.isInteger(item.weight) && (item.weight > 0 || item.rarity === 'ultra'), id);
     assert.match(item.tint, /^#[0-9a-f]{6}$/);
   }
   for (const id of ['pearl_white', 'pearl_blue', 'pearl_gold', 'pearl_black', 'pearl_mythic']) assert.ok(ITEMS[id]);
   const treasures = ITEM_ORDER.filter((id) => id.startsWith('treasure_'));
   assert.ok(treasures.length >= 3 && treasures.length <= 5);
+  assert.ok(ITEM_ORDER.length >= 101, 'plus d’une centaine d’objets');
   for (const biome of IDS) assert.equal(getItem(`relic_${biome}`).biome, biome);
   assert.equal(new Set(Object.values(ITEMS).map((i) => i.name)).size, ITEM_ORDER.length);
   assert.throws(() => getItem('inconnu'));
   assert.throws(() => getItem('toString'));
+});
+
+test('trouvailles : 21 par biome, une seule ultra-rare, à 1 chance sur 100 000 exactement', () => {
+  assert.equal(FINDS.length, 105);
+  assert.equal(Object.values(ODDS).reduce((a, b) => a + b, 0), ODDS_TOTAL);
+  for (const biome of IDS) {
+    const mine = FINDS.filter((f) => f.biome === biome);
+    assert.equal(mine.length, 21);
+    for (const rarity of FIND_RARITIES) assert.ok(mine.some((f) => f.rarity === rarity), `${biome} ${rarity}`);
+    const ultra = mine.filter((f) => f.rarity === 'ultra');
+    assert.deepEqual([ultra.length, oddsOf(ultra[0]), ultra[0].weight], [1, 100000, 0]);
+    assert.ok(mine.reduce((sum, f) => sum + ODDS_TOTAL / oddsOf(f), 0) > 0.999 * ODDS_TOTAL);
+  }
+  // Chaque billet, une fois : la répartition est exacte, pas seulement en moyenne.
+  const seen = {};
+  for (let ticket = 0; ticket < ODDS_TOTAL; ticket++) {
+    const id = drawFind('fosse', { next: () => (ticket + 0.5) / ODDS_TOTAL, pick: (list) => list[0] });
+    assert.ok(id.startsWith('find_fosse_'));
+    seen[getItem(id).rarity] = (seen[getItem(id).rarity] ?? 0) + 1;
+  }
+  assert.deepEqual(seen, { ...ODDS });
+  assert.equal(new Set(FINDS.map((f) => f.description)).size, 105);
+});
+
+test('trouvailles : un dessin par objet', () => {
+  for (const biome of IDS) {
+    const source = readFileSync(new URL(`../src/render/draw/finds/${biome}.js`, import.meta.url), 'utf8');
+    const drawn = [...source.matchAll(/^  (\w+)\(g\) \{/gm)].map((m) => `find_${biome}_${m[1]}`).sort();
+    assert.deepEqual(drawn, FINDS.filter((f) => f.biome === biome).map((f) => f.id).sort());
+  }
 });
 
 test('améliorations : six lignes de cinq niveaux, coûts et effets progressifs', () => {
@@ -380,7 +412,7 @@ test('butin : plus riche en profondeur', () => {
 /* ------------------------------------------------------------------ Succès et textes */
 
 test('succès : ids uniques, tests purs qui tolèrent les champs absents', () => {
-  assert.ok(ACHIEVEMENTS.length >= 14 && ACHIEVEMENTS.length <= 20);
+  assert.ok(ACHIEVEMENTS.length >= 14 && ACHIEVEMENTS.length <= 24);
   assert.equal(new Set(ACHIEVEMENTS.map((a) => a.id)).size, ACHIEVEMENTS.length);
   const thin = [[{}, null], [undefined, undefined], [{ stats: null, levels: { lagon: null }, collection: null, upgrades: null }, {}],
     [{ stats: {}, levels: {}, collection: {}, upgrades: {} }, { outcome: 'banked', items: [null], tally: null }]];

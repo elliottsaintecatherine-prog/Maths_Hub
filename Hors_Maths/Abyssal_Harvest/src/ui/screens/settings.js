@@ -1,5 +1,5 @@
 /** Réglages. Chaque changement s'applique et s'enregistre aussitôt. */
-import { LEADERBOARD_URL } from '../../core/config.js';
+import { GAME_VERSION, LEADERBOARD_URL } from '../../core/config.js';
 import { EVENTS } from '../../core/eventBus.js';
 import { PSEUDO_MAX } from '../../meta/storage.js';
 import { button, el, panel, saveWarning } from '../dom.js';
@@ -97,8 +97,9 @@ export function settingsScreen({ progression, from, back, on, sound, go }) {
           el('div', { class: 'setting setting--text' }, el('label', { for: 'set-pseudo', text: 'Pseudo (facultatif)' }), pseudo),
           el('p', { class: 'hint', text: LEADERBOARD_URL
             ? 'Envoyé avec ton meilleur score, et rien d’autre. Le reste ne quitte pas cet appareil.'
-            : 'Aucun classement en ligne n’est configuré : tout reste sur cet appareil.' }),
-          reset]))));
+            : 'Affiché dans le classement de cet appareil si tu n’as pas de compte Maths Hub.' }),
+          reset],
+        el('p', { class: 'hint', text: `Version ${GAME_VERSION}` })))));
   refresh();
   return {
     node, parent: inDive ? 'pause' : 'title',

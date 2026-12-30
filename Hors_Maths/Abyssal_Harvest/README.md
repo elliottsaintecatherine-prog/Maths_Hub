@@ -39,6 +39,23 @@ Aucune installation, aucune dépendance, aucune connexion nécessaire.
 
 Règles et contrat des exercices : `docs/MATHS.md`. Équilibrage : `docs/BALANCE.md`.
 
+## La collection
+
+120 objets au musée : 5 perles, 5 trésors, 5 reliques et 105 trouvailles (21 par biome). Une trouvaille remplace trois
+perles libres sur dix, et chaque coffre ouvert en donne une.
+
+| Rareté | Chances par trouvaille |
+|---|---|
+| Commun | 58 % |
+| Peu commun | 28 % |
+| Rare | 10,5 % |
+| Très rare | 3 % |
+| Légendaire | 0,499 % |
+| Ultra-rare | 0,001 %, soit 1 sur 100 000 (un seul objet par biome) |
+
+Un ultra-rare ne pèse rien et reste acquis même si la plongée est perdue. Catalogue et chances : `src/data/finds.js` ;
+dessins : `src/render/draw/finds/`.
+
 ## Touches
 
 | Action | Clavier | Souris / tactile |

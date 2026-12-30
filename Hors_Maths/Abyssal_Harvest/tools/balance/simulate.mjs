@@ -15,6 +15,7 @@ import { pathToFileURL } from 'node:url';
 import { CHALLENGE, PHYSICS, challengeRules } from '../../src/core/config.js';
 import { M_GRADE, MAX_MULTIPLIER, reward } from '../../src/core/currency.js';
 import { createRng } from '../../src/core/rng.js';
+import { FIND_CHANCE, drawFind } from '../../src/data/finds.js';
 import { ITEMS } from '../../src/data/items.js';
 import { LEVELS, checkO2Budget, exerciseAir } from '../../src/data/levels.js';
 import { survey } from '../../src/data/levels/survey.js';
@@ -47,12 +48,18 @@ export const ASSUMPTIONS = Object.freeze({
 /** Butin de chaque biome avec la longueur réelle du trajet depuis le bateau. */
 const FIELD = LEVELS.map((level) => {
   const map = survey(level, { cell: 12, radius: 17 });
-  const at = (x, y, items, chest = false) => ({ path: map.reach(x, y, 40), items: items.map((id) => ITEMS[id]), chest });
+  const at = (x, y, items, chest = false, free = false) => ({ path: map.reach(x, y, 40), items: items.map((id) => ITEMS[id]), chest, free });
   return [
-    ...level.clams.map((c) => at(c.x, c.y - 16, [c.itemId])), ...level.pearls.map((p) => at(p.x, p.y, [p.itemId])),
+    ...level.clams.map((c) => at(c.x, c.y - 16, [c.itemId])), ...level.pearls.map((p) => at(p.x, p.y, [p.itemId], false, true)),
     ...level.chests.map((c) => at(c.x, c.y - 20, c.loot, true)), at(level.relic.x, level.relic.y, [level.relic.itemId])
   ];
 });
+
+/** Contenu réel d'un emplacement : mêmes règles de trouvailles que le moteur. */
+function contentsOf(spot, level, rng) {
+  if (spot.chest) return [...spot.items.filter((item) => !item.id.startsWith('pearl_')), ITEMS[drawFind(level.id, rng)]];
+  return spot.free && rng.chance(FIND_CHANCE) ? [ITEMS[drawFind(level.id, rng)]] : spot.items;
+}
 
 /** Équipement plausible à l'arrivée dans un biome : bouteille et palmes conseillées, filet et combinaison au même niveau. */
 export function kitFor(level) {
@@ -60,14 +67,14 @@ export function kitFor(level) {
   return computeStats({ ...level.recommended, net: n, suit: n });
 }
 
-function simulateDive(level, stats, grade, mastery, rng) {
+function simulateDive(level, stats, grade, mastery, rng, found = null) {
   const A = ASSUMPTIONS;
   const delta = level.index + 1;
   const { total, limit } = challengeRules(delta);
   const rise = stats.speed * (1 - PHYSICS.weightPenaltyMax);
   const pressure = 1 + ((level.pressure - 1) / 2) * (1 - stats.pressureResist);
   // mastery null : un joueur qui ignore les coffres, pour vérifier que les exercices valent la peine.
-  const pool = FIELD[level.index].filter((spot) => mastery !== null || !spot.chest);
+  const pool = FIELD[level.index].filter((spot) => mastery !== null || !spot.chest).map((spot) => ({ ...spot, now: null }));
   let pockets = level.airPockets.reduce((sum, p) => sum + p.air, 0) / 2;
   let time = A.between;
   let weight = 0;
@@ -83,7 +90,8 @@ function simulateDive(level, stats, grade, mastery, rng) {
       let i = Math.floor(rng.next() * pool.length);
       if (mastery !== null && rng.chance(A.seekChest)) i = Math.max(0, pool.findIndex((s, k) => s.chest && k >= i % 3));
       const spot = pool[i];
-      const load = spot.items.reduce((sum, item) => sum + item.weight, 0);
+      spot.now ??= contentsOf(spot, level, rng);
+      const load = spot.now.reduce((sum, item) => sum + item.weight, 0);
       const reach = Math.max(far, spot.path);
       const extra = (reach - far) * (1 / stats.speed + 1 / rise) + A.hop / stats.speed + A.pick;
       const think = spot.chest ? total * limit * 0.5 * CHALLENGE.airPerSecond : 0;
@@ -106,7 +114,8 @@ function simulateDive(level, stats, grade, mastery, rng) {
         else chests++;
         if (!right) { [air, pockets] = refill(air, pockets); continue; }
       }
-      for (const item of spot.items) {
+      for (const item of spot.now) {
+        found?.add(item.id);
         pearls += reward(item.value, { grade: spot.chest ? grade : null, delta, combo });
         weight += item.weight;
         combo++;
@@ -190,6 +199,19 @@ export function career({ mastery, grade, seed = 11 }) {
   return dives;
 }
 
+/** Objets différents au musée après n plongées réparties sur les cinq biomes (élève à 80 %, 5e). */
+export function museum({ steps = [25, 100, 300, 1000], seed = 3 } = {}) {
+  const rng = createRng(seed);
+  const found = new Set();
+  const out = [];
+  for (let n = 1; n <= steps.at(-1); n++) {
+    const level = LEVELS[n % LEVELS.length];
+    simulateDive(level, kitFor(level), '5e', 0.8, rng, found);
+    if (steps.includes(n)) out.push({ dives: n, items: found.size });
+  }
+  return out;
+}
+
 /** Perles par plongée sans toucher aux coffres, par biome (la classe n'y change rien). */
 export function withoutChests({ dives = 10000, seed = 5 } = {}) {
   return LEVELS.map((level) => {
@@ -254,6 +276,7 @@ async function main() {
   console.log('\nPerles par plongée, en 5e, selon qu\'on ouvre ou non les coffres :\n');
   console.log(table(['Biome', 'Sans coffre', ...MASTERY.map(pct)], skip.map(({ biome, pearlsPerDive }) =>
     [biome, Math.round(pearlsPerDive), ...MASTERY.map((m) => Math.round(rows.find((r) => r.biome === biome && r.grade === '5e' && r.mastery === m).pearlsPerDive))])));
+  console.log(`\nMusée, sur ${Object.keys(ITEMS).length} objets : ${museum().map((m) => `${m.items} après ${m.dives} plongées`).join(', ')}.`);
   console.log(`\nPour tout débloquer et tout acheter, en 5e : ${MASTERY.map((m) => `${average(20, (i) => career({ mastery: m, grade: '5e', seed: i }))} plongées à ${pct(m)}`).join(', ')}.`);
   console.log('\n## 3. Taux de ruine (plongée sans aucun butin)\n');
   console.log(table(['Biome', ...MASTERY.map(pct)], LEVELS.map(({ id }) => [id, ...MASTERY.map((m) => {

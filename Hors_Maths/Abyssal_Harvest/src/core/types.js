@@ -4,7 +4,7 @@
  */
 
 /** @typedef {[number, number]} Point */
-/** @typedef {'white'|'blue'|'gold'|'black'|'mythic'|'treasure'|'relic'} Rarity */
+/** @typedef {'white'|'blue'|'gold'|'black'|'mythic'|'treasure'|'relic'|'common'|'uncommon'|'rare'|'epic'|'legendary'|'ultra'} Rarity   les six dernières : trouvailles (src/data/finds.js) */
 /** @typedef {'lagon'|'kelp'|'epaves'|'fosse'|'faille'} BiomeId */
 /** @typedef {'jellyfish'|'moray'|'shark'|'anglerfish'|'leviathan'} CreatureKind */
 /** @typedef {CreatureKind|'clam'|'mine'|'vent'|'o2'} HazardSource */
@@ -22,7 +22,7 @@
  * @property {number} value              Or, avant combo.
  * @property {number} weight             Occupe la capacité du filet.
  * @property {string} tint               Couleur #rrggbb (cohérente avec theme.js).
- * @property {BiomeId=} biome            Reliques seulement.
+ * @property {BiomeId=} biome            Reliques et trouvailles.
  */
 
 /**

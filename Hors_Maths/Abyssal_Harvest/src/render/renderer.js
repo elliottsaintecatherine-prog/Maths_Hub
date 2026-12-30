@@ -2,6 +2,7 @@
  * Rendu d'une plongée : ordre des couches, caméra, réactions aux événements du bus.
  * Lit `dive`, ne le modifie jamais. Tout ce qui est fixe est cuit au chargement du niveau.
  */
+import { ITEMS } from '../data/items.js';
 import { VIEW, LOOP, O2_LOW, PX_PER_M } from '../core/config.js';
 import { EVENTS } from '../core/eventBus.js';
 import { BIOMES, CONTRAST, FONTS, GRAIN, INK, LINE, LOOT, MOTION, OPACITY, PROPS, UI } from './theme.js';
@@ -33,6 +34,9 @@ const KEYS = {
 };
 const NBSP = '\u00a0';
 const money = (n) => Math.round(n).toLocaleString('fr-FR').replace(/\u202f/g, NBSP);
+
+/** Trouvailles annoncées en grand quand on les ramasse. */
+const FIND_CALL = { epic: 'TRÈS RARE !', legendary: 'LÉGENDAIRE !', ultra: 'ULTRA-RARE !!!' };
 
 export function createRenderer({ canvas, assets, sprites, bus, getSettings }) {
   const g = canvas.getContext('2d', { alpha: false });
@@ -75,12 +79,17 @@ export function createRenderer({ canvas, assets, sprites, bus, getSettings }) {
   const flare = (tone, amount) => { if (!calm()) { flash = amount; flashTone = tone; } };
 
   const off = [
-    bus.on(EVENTS.PICKUP, ({ x, y, rarity, gain, combo }) => {
+    bus.on(EVENTS.PICKUP, ({ x, y, itemId, rarity, gain, combo }) => {
       const c = LOOT[rarity] ?? LOOT.white;
-      const rare = rarity === 'mythic' || rarity === 'relic' || rarity === 'black' || rarity === 'gold';
+      const rare = rarity === 'mythic' || rarity === 'relic' || rarity === 'black' || rarity === 'gold' || rarity in FIND_CALL;
       particles.burst(KIND.spark, x, y, rare ? 12 : 7, rare ? 190 : 130, rare ? 9 : 7, 0.55, c.light);
       particles.burst(KIND.bubble, x, y, 4, 60, 3.4, 0.7);
       tags.add(`+${money(gain)}`, x, y - 34, combo > 1 || rare ? 'gold' : 'gain', rarity === 'mythic' || rarity === 'relic');
+      if (rarity in FIND_CALL) {
+        tags.add(FIND_CALL[rarity], x, y - 66, 'gold', true);
+        tags.add(ITEMS[itemId].name.toUpperCase(), x, y - 96, 'gain');
+        if (rarity !== 'epic') { flare(LOOT[rarity].light, OPACITY.hurtFlash); particles.burst(KIND.shard, x, y, 26, 300, 6, 0.9, LOOT[rarity].base); }
+      }
     }),
     bus.on(EVENTS.COMBO, ({ x, y, combo, previous }) => {
       if (combo > previous) tags.add(`COMBO ×${combo}`, x, y - 62, 'combo', combo >= 4);
@@ -397,7 +406,7 @@ export function createRenderer({ canvas, assets, sprites, bus, getSettings }) {
   const paintPocket = (e, x, y) => { sprites.airPocket(g, e, env); lighting.add(x, y, e.r + 26, 0.5); };
   const paintClam = (e) => sprites.clam(g, e, env);
   const paintChest = (e, x, y) => { sprites.chest(g, e, env); if (e.golden) lighting.add(x, y - 24, 70, 0.6); };
-  const paintLoot = (e, x, y) => { sprites.loot(g, e, env); if (e.rarity === 'relic' || e.rarity === 'mythic') lighting.add(x, y, 52, 0.6); };
+  const paintLoot = (e, x, y) => { sprites.loot(g, e, env); if (e.rarity === 'relic' || e.rarity === 'mythic' || e.rarity in FIND_CALL) lighting.add(x, y, 52, 0.6); };
   const paintMine = (e, x, y) => { sprites.mine(g, e, env); if (e.armed) lighting.add(x, y, 60, 0.6); };
   const paintCreature = (e, x, y) => {
     sprites.creature(g, e, env);

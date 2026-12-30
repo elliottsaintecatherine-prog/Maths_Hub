@@ -3,6 +3,7 @@
  * Repère d'équilibrage : la valeur par unité de poids monte avec la profondeur où l'objet se trouve.
  */
 import { LOOT } from '../render/theme.js';
+import { FINDS } from './finds.js';
 
 /** @param {Omit<import('../core/types.js').LootItem, 'tint'> & {tint?: string}} item */
 const item = (item) => Object.freeze({ tint: LOOT[item.rarity].base, ...item });
@@ -39,12 +40,12 @@ const LIST = [
     description: 'La cire tient encore. Secouée, elle répond par un petit bruit de grains secs.'
   }),
   item({
-    id: 'treasure_sextant', name: 'Sextant de laiton', rarity: 'treasure', value: 210, weight: 3,
+    id: 'treasure_sextant', name: 'Sextant de laiton', rarity: 'treasure', value: 150, weight: 3,
     tint: '#c9973f',
     description: 'Réglé sur une étoile qui ne figure dans aucun catalogue.'
   }),
   item({
-    id: 'treasure_crown', name: 'Couronne engloutie', rarity: 'treasure', value: 350, weight: 4,
+    id: 'treasure_crown', name: 'Couronne engloutie', rarity: 'treasure', value: 190, weight: 4,
     tint: '#eab23a',
     description: 'Trop petite pour un roi. Les balanes ont pris la place des pierres.'
   }),
@@ -75,10 +76,12 @@ const LIST = [
   })
 ];
 
+LIST.push(...FINDS.map(item));
+
 /** @type {Record<string, import('../core/types.js').LootItem>} */
 export const ITEMS = Object.freeze(Object.fromEntries(LIST.map((entry) => [entry.id, entry])));
 
-/** Ordre d'affichage du Codex : perles, trésors, reliques. */
+/** Ordre d'affichage du Codex : perles, trésors, reliques, puis trouvailles par biome et par rareté. */
 export const ITEM_ORDER = Object.freeze(LIST.map((entry) => entry.id));
 
 export function getItem(id) {

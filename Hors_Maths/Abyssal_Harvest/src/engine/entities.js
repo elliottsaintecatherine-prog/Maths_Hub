@@ -8,6 +8,7 @@ import { reward } from '../core/currency.js';
 import { CHALLENGE, HIT_AIR, SCORE_PER_METRE, challengeRules, BOAT_ZONE, COMBO, DIVE_ARM_DEPTH_M, O2_LOW, PHYSICS, PX_PER_M, SURFACE_BREATH_RATE } from '../core/config.js';
 import { EVENTS } from '../core/eventBus.js';
 import { createRng } from '../core/rng.js';
+import { FIND_CHANCE, drawFind } from '../data/finds.js';
 import { getItem } from '../data/items.js';
 import { createCreature, endAttack, isDangerous, isSafe, provoke, stepCreatures, stunCreature } from './ai.js';
 import { buildSolids, distanceToCapsule, findFree, hasLineOfSight, isBlocked, moveCircle } from './collisions.js';
@@ -41,7 +42,7 @@ const GOLDEN = Object.freeze({ ttl: 30, hold: 1 });
 /* ------------------------------------------------------------------ Création */
 
 /** @returns {import('../core/types.js').GameState} */
-export function createDive({ level, stats, gear, bus, view, seed = 1, grade = '6e', training = false }) {
+export function createDive({ level, stats, gear, bus, view, seed = 1, grade = '6e', training = false, finds = false }) {
   const rng = createRng(seed);
   const solids = buildSolids(level);
   let lastId = 0;
@@ -52,7 +53,7 @@ export function createDive({ level, stats, gear, bus, view, seed = 1, grade = '6
 
   const dive = {
     level, stats, gear, bus, time: 0,
-    grade, delta: level.index + 1, training, challenge: null, answers: [],
+    grade, delta: level.index + 1, training, finds, challenge: null, answers: [],
     player: at('player', spawn.x, spawn.y, R, {
       vx: 0, vy: 0, angle: 0, facing: 1, kick: 0, hp: stats.hpMax, o2: stats.o2Max,
       invuln: 0, dashTime: 0, dashCd: 0, gearCd: 0, breathing: false, weight: 0, net: []
@@ -91,7 +92,8 @@ export function createDive({ level, stats, gear, bus, view, seed = 1, grade = '6
   const free = { x: 0, y: 0 };
   for (const p of [...level.pearls, ...(level.relic ? [level.relic] : [])]) {
     findFree(solids, p.x, p.y, LOOT.body, free);
-    dive.loot.push(makeLoot(dive, p.itemId, free.x, free.y, { floats: true, settle: true }));
+    const itemId = finds && p !== level.relic && rng.chance(FIND_CHANCE) ? drawFind(level.id, rng) : p.itemId;
+    dive.loot.push(makeLoot(dive, itemId, free.x, free.y, { floats: true, settle: true }));
   }
   // Les cycles partent de leur vraie phase, pour ne pas émettre d'événement au premier pas.
   for (const clam of dive.clams) updateClamPhase(clam, 0);
@@ -631,8 +633,10 @@ function openChest(dive, chest) {
   dive.tally.chests++;
   const start = { x: 0, y: 0 };
   findFree(dive.sim.solids, chest.x, chest.y - CHEST.lift - 6, LOOT.body, start);
-  const n = chest.contents.length;
-  chest.contents.forEach((itemId, i) => {
+  // La trouvaille prend la place de la perle du coffre, ou s'ajoute au trésor s'il est seul.
+  const contents = dive.finds ? [...chest.contents.filter((id) => !id.startsWith('pearl_')), drawFind(dive.level.id, dive.sim.rng)] : chest.contents;
+  const n = contents.length;
+  contents.forEach((itemId, i) => {
     // Éventail vers le haut, 100° d'ouverture.
     const a = -Math.PI / 2 + (n > 1 ? i / (n - 1) - 0.5 : 0) * 1.75;
     const speed = dive.sim.rng.range(190, 240);

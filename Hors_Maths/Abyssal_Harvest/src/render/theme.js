@@ -125,7 +125,14 @@ export const LOOT = freeze({
   black: { base: '#434955', shade: '#23262f', light: '#c3d0d3', ink: '#0d1016' },
   mythic: { base: '#f29ba0', shade: '#b8505f', light: '#fff0e6', ink: '#4a1524' },
   treasure: { base: '#d58a35', shade: '#8d4a1d', light: '#ffd995', ink: '#3a1a0c' },
-  relic: { base: '#52a78e', shade: '#2a6659', light: '#cdeed6', ink: '#0f2f2a' }
+  relic: { base: '#52a78e', shade: '#2a6659', light: '#cdeed6', ink: '#0f2f2a' },
+  // Trouvailles : la couleur dit la rareté (étiquettes, éclats), pas celle de l'objet.
+  common: { base: '#cdbf9f', shade: '#94866a', light: '#f6ecd2', ink: '#33291b' },
+  uncommon: { base: '#8fae5a', shade: '#5a7434', light: '#dcebb0', ink: '#1f2b10' },
+  rare: { base: '#5b92cc', shade: '#335c94', light: '#cfe6f6', ink: '#14263f' },
+  epic: { base: '#b0628f', shade: '#743a5e', light: '#f3c9de', ink: '#361427' },
+  legendary: { base: '#eab23a', shade: '#ab6c1c', light: '#fff0b4', ink: '#46260d' },
+  ultra: { base: '#e4552f', shade: '#97291a', light: '#ffe3b0', ink: '#3d0f0a' }
 });
 
 export const PROPS = freeze({

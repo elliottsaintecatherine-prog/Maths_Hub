@@ -352,6 +352,38 @@ test('abandon et mort : une seule fin, rien n’est gagné', () => {
 
 /* ------------------------------------------------------------------ Butin */
 
+test('trouvailles : à la place de certaines perles, et une par coffre ouvert', () => {
+  let finds = 0;
+  let pearls = 0;
+  for (let seed = 1; seed <= 60; seed++) {
+    const dive = createDive({ level: LEVELS[0], stats: BASE_STATS, gear: 'harpoon', bus: createEventBus(), view: VIEW, seed, finds: true });
+    assert.equal(dive.loot.length, LEVELS[0].pearls.length + 1);
+    finds += dive.loot.filter((l) => l.itemId.startsWith('find_lagon_')).length;
+    pearls += LEVELS[0].pearls.length;
+  }
+  assert.ok(finds / pearls > 0.24 && finds / pearls < 0.36, `${finds / pearls}`);
+  const [chest] = LEVELS[1].chests;
+  const dive = createDive({ level: LEVELS[1], stats: BASE_STATS, gear: 'harpoon', bus: createEventBus(), view: VIEW, seed: 2, finds: true });
+  teleport(dive, chest.x, chest.y - 45);
+  const before = dive.loot.length;
+  for (let i = 0; i < 60 && !dive.challenge; i++) stepDive(dive, press({ actionHeld: true }), DT);
+  while (dive.challenge) { answerChallenge(dive, true, 'angles'); nextChallenge(dive); }
+  const out = dive.loot.slice(before).map((l) => l.itemId);
+  assert.equal(out.filter((id) => id.startsWith('find_kelp_')).length, 1);
+  assert.equal(out.filter((id) => id.startsWith('treasure_')).length, 1);
+});
+
+test('aucun boost gratuit : changer de biome ne change ni l’air, ni la vitesse, ni les cœurs', () => {
+  for (const upgrades of [{}, { oxygen: 2, fins: 1, suit: 1 }]) {
+    const stats = computeStats(upgrades);
+    for (const level of LEVELS) {
+      const dive = createDive({ level, stats, gear: 'harpoon', bus: createEventBus(), view: VIEW, seed: 1, finds: true });
+      assert.deepEqual([dive.stats, dive.player.o2, dive.player.hp], [stats, stats.o2Max, stats.hpMax], level.id);
+    }
+  }
+  assert.equal(computeStats({}).o2Max, 20);
+});
+
 test('coup reçu : une part de la bouteille s’échappe, et elle peut suffire à noyer', () => {
   const sting = (o2, o2Max) => {
     const level = basin({ creatures: [{ kind: 'jellyfish', x: 1500, y: 900, path: [[1500, 900], [1500, 901]], speed: 1, sight: 0 }] });

@@ -105,6 +105,14 @@ export function createProgression({ storage, bus, catalog = CATALOG, wallet: giv
     stats.playTime += result.time;
   }
 
+  /** Un ultra-rare ne se perd jamais : une chance sur 100 000 ne doit pas finir au fond de l'eau. */
+  function keepUltra(result) {
+    const kept = result.items.map((item) => item.itemId).filter((id) => catalog.items[id]?.rarity === 'ultra');
+    const fresh = kept.filter((id) => !save.collection[id]);
+    for (const id of kept) save.collection[id] = (save.collection[id] ?? 0) + 1;
+    return fresh;
+  }
+
   function bank(result, definition) {
     const entry = save.levels[definition.id];
     const newItems = [];
@@ -198,7 +206,7 @@ export function createProgression({ storage, bus, catalog = CATALOG, wallet: giv
       const won = result.outcome === 'banked';
       const { newItems, newStars, newRecord } = won
         ? bank(result, definition)
-        : { newItems: [], newStars: [], newRecord: false };
+        : { newItems: keepUltra(result), newStars: [], newRecord: false };
       const earned = checkAchievements(result);
       const summary = {
         gold: won ? result.gold : 0,

@@ -131,7 +131,7 @@
 
     .inputs-row { display: grid; grid-template-columns: 1fr 200px; gap: 12px; }
     @media (max-width: 480px) {
-      .inputs-row { grid-template-columns: 1fr; }
+      .inputs-row { grid-template-columns: minmax(0, 1fr); }
       .table-wrap { margin: 8px auto 20px; }
     }
 
@@ -289,7 +289,7 @@
         <div style="display:flex;align-items:center;gap:6px">
           <button class="btn-train" id="train-toggle" title="Mode Entraînement">📚</button>
           <div class="balance-badge" id="balance-wrap">
-            🪙&nbsp;<span id="bank-val">—</span>
+            <span id="bank-val">—</span>
           </div>
         </div>
       </header>

@@ -538,3 +538,12 @@ body::before {
   .result-card { padding: 1.8rem 1.2rem; }
   .stats-bar { font-size: 10px; padding: 5px 10px; }
 }
+
+/* Téléphones : le titre, la bourse et le retour tiennent sur la même ligne */
+@media (max-width: 480px) {
+  .top-bar { padding-left: 10px; padding-right: 10px; gap: 6px; }
+  .top-bar .btn-back, .top-bar .balance-badge { padding-left: 9px; padding-right: 9px; font-size: 12px; white-space: nowrap; }
+  .top-bar .game-title, .top-bar .casino-title { font-size: 12px !important; letter-spacing: 0 !important; }
+  .top-bar .game-sub, .top-bar .casino-subtitle { display: none; }
+  .top-bar .train-badge { font-size: 9px; letter-spacing: 0; }
+}

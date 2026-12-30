@@ -1,0 +1,111 @@
+/** Musée : casiers de bois pour le butin, liste des succès, carnet de statistiques. */
+import { PX_PER_M } from '../../core/config.js';
+import { UI } from '../../render/theme.js';
+import { ACHIEVEMENTS } from '../../data/achievements.js';
+import { ITEMS, ITEM_ORDER } from '../../data/items.js';
+import { LEVELS } from '../../data/levels.js';
+import { duration, el, icon, number, panel, plural } from '../dom.js';
+
+const GROUPS = [
+  { title: 'Perles', has: (item) => item.id.startsWith('pearl_') },
+  { title: 'Trésors', has: (item) => item.rarity === 'treasure' },
+  { title: 'Reliques', has: (item) => item.rarity === 'relic' }
+];
+const RARITY = { white: 'commune', blue: 'peu commune', gold: 'rare', black: 'très rare', mythic: 'mythique', treasure: 'trésor', relic: 'relique' };
+const biomeName = (id) => LEVELS.find((l) => l.id === id)?.name ?? '';
+
+function collection({ progression, sprites }) {
+  const owned = progression.save.collection;
+  const label = el('div', { class: 'paper label', 'aria-live': 'polite' });
+  const cells = [];
+
+  function describe(item, cell) {
+    for (const other of cells) other.setAttribute('aria-pressed', String(other === cell));
+    const count = owned[item.id] ?? 0;
+    label.replaceChildren(...(count
+      ? [icon(sprites, item.id, 84), el('h3', { text: item.name }),
+        el('p', { class: 'label__kind', text: item.biome ? `Relique, ${biomeName(item.biome)}` : `${item.id.startsWith('pearl_') ? 'Perle ' : ''}${RARITY[item.rarity]}` }),
+        el('p', { class: 'label__text', text: item.description }),
+        el('dl', { class: 'facts' },
+          el('dt', { text: 'Valeur' }), el('dd', { text: plural(item.value, 'pièce') }),
+          el('dt', { text: 'Poids' }), el('dd', { text: number(item.weight) }),
+          el('dt', { text: 'Remontés' }), el('dd', { text: number(count) }))]
+      : [icon(sprites, item.id, 84, UI.paperDark), el('h3', { text: 'Pas encore remonté' }),
+        el('p', { class: 'label__text', text: item.biome ? `Une relique dort quelque part dans «\u00a0${biomeName(item.biome)}\u00a0».` : 'Ce casier attend sa pièce. Il faudra la rapporter jusqu’au bateau.' })]).flat());
+  }
+
+  const rows = GROUPS.map(({ title, has }) => {
+    const items = ITEM_ORDER.map((id) => ITEMS[id]).filter(has);
+    return el('section', { class: 'drawer' }, el('h3', { class: 'drawer__title', text: title }),
+      el('div', { class: 'drawer__cells' }, items.map((item) => {
+        const count = owned[item.id] ?? 0;
+        const cell = el('button', { type: 'button', class: `cell ${count ? '' : 'cell--unknown'}`, 'aria-pressed': 'false', 'aria-label': count ? `${item.name}, ${number(count)}` : 'Objet inconnu' },
+          icon(sprites, item.id, 54, count ? null : '#7d5a3a'),
+          count ? el('span', { class: 'cell__count', text: `×${number(count)}` }) : el('span', { class: 'cell__mystery', text: '?' }));
+        cell.addEventListener('click', () => describe(item, cell));
+        cell.addEventListener('focus', () => describe(item, cell));
+        cells.push(cell);
+        return cell;
+      })));
+  });
+  const known = ITEM_ORDER.map((id) => ITEMS[id]);
+  const first = Math.max(0, known.findIndex((item) => owned[item.id]));
+  describe(known[first], cells[first]);
+  return el('div', { class: 'museum' }, el('div', { class: 'cabinet' }, rows), label);
+}
+
+function trophies({ progression, sprites }) {
+  const earned = progression.save.achievements;
+  const date = new Intl.DateTimeFormat('fr-FR', { day: 'numeric', month: 'long', year: 'numeric' });
+  return el('ul', { class: 'paper trophies', tabindex: '0', 'aria-label': 'Succès' }, ACHIEVEMENTS.map((a) => {
+    const at = earned[a.id];
+    return el('li', { class: at ? 'is-done' : '' },
+      icon(sprites, 'trophy', 34, at ? null : UI.paperDark),
+      el('div', {}, el('h3', { text: a.name }), el('p', { text: a.description }),
+        at ? el('p', { class: 'trophies__date', text: `Obtenu le ${date.format(at)}` }) : el('span', { class: 'sr', text: 'À obtenir' })));
+  }));
+}
+
+function logbook({ progression }) {
+  const s = progression.save.stats;
+  const lines = [
+    ['Plongées', number(s.dives)], ['Retours au bateau', number(s.banked)], ['Filets perdus', number(s.lost)],
+    ['Or gagné en tout', number(s.goldEarned)], ['Record de score', number(progression.save.record.best)],
+    ['Point le plus profond', `${number(s.maxDepth / PX_PER_M)}\u00a0m`], ['Temps sous l’eau', duration(s.playTime)],
+    ['Meilleur combo', s.bestCombo > 1 ? `×${number(s.bestCombo)}` : 'aucun'], ['Esquives de justesse', number(s.nearMisses)],
+    ['Prédateurs étourdis', number(s.stuns)], ['Palourdes vidées', number(s.clams)], ['Coffres ouverts', number(s.chests)]
+  ];
+  return el('dl', { class: 'paper ledger' }, lines.map(([k, v]) => el('div', {}, el('dt', { text: k }), el('dd', { text: v }))));
+}
+
+export function codexScreen(kit) {
+  const { progression, back, from, memory } = kit;
+  const found = ITEM_ORDER.filter((id) => progression.save.collection[id]).length;
+  const won = Object.keys(progression.save.achievements).length;
+  const TABS = [
+    { id: 'collection', label: `Collection ${found}/${ITEM_ORDER.length}`, build: collection },
+    { id: 'trophies', label: `Succès ${won}/${ACHIEVEMENTS.length}`, build: trophies },
+    { id: 'logbook', label: 'Carnet', build: logbook }
+  ];
+  const body = el('div', { class: 'tabpanel', role: 'tabpanel', id: 'codex-panel' });
+  const tabs = TABS.map((tab) => {
+    const node = el('button', { type: 'button', class: 'tab', role: 'tab', id: `tab-${tab.id}`, 'aria-controls': 'codex-panel', text: tab.label });
+    node.addEventListener('click', () => open(tab.id));
+    return node;
+  });
+  function open(id) {
+    memory.codexTab = id;
+    TABS.forEach((tab, i) => tabs[i].setAttribute('aria-selected', String(tab.id === id)));
+    body.setAttribute('aria-labelledby', `tab-${id}`);
+    body.replaceChildren(TABS.find((tab) => tab.id === id).build(kit));
+    body.scrollTop = 0;
+  }
+  const current = memory.codexTab ?? 'collection';
+  open(current);
+  return {
+    node: el('div', {}, panel({ title: 'Musée', onBack: back, className: 'panel--wide panel--codex',
+      aside: el('div', { class: 'panel__aside tabs', role: 'tablist', 'aria-label': 'Rubriques du musée' }, tabs) }, body)),
+    parent: from === 'levels' || from === 'summary' ? 'levels' : 'title',
+    focus: tabs[TABS.findIndex((tab) => tab.id === current)]
+  };
+}

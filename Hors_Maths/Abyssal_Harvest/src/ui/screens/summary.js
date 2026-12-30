@@ -1,0 +1,125 @@
+/** Bilan : une page de journal de bord dont les lignes s'inscrivent une à une. */
+import { COMBO, PX_PER_M } from '../../core/config.js';
+import { ITEMS } from '../../data/items.js';
+import { LEVELS } from '../../data/levels.js';
+import { ACHIEVEMENTS } from '../../data/achievements.js';
+import { button, clock, el, icon, number, panel, plural, sizeCanvas } from '../dom.js';
+
+const HEADLINES = {
+  banked: 'Butin à bord', drowned: 'À court d’air', killed: 'Remonté par le treuil', abandoned: 'Plongée abandonnée'
+};
+/** Durée totale d'inscription des objets, quel que soit leur nombre (s). */
+const WRITE_TIME = 2.2;
+
+/** Un conseil tiré de ce qui vient de se passer, pas une phrase au hasard. */
+function advice({ result, progression, level }) {
+  const { tally, outcome, items } = result;
+  const weight = items.reduce((sum, item) => sum + item.weight, 0);
+  const { capacity } = progression.stats();
+  const { upgrades } = progression.save;
+  if (outcome === 'banked') {
+    if (!items.length) return 'Filet vide : les palourdes grandes ouvertes se vident sans risque, tant qu’elles ne tremblent pas.';
+    return null;
+  }
+  if (outcome === 'drowned') {
+    if (weight > capacity * 0.6 && tally.ballast === 0) return 'Un filet plein ralentit la remontée d’un tiers. Larguer un objet bon marché aurait sauvé tous les autres.';
+    if (tally.airPockets === 0 && level.airPockets?.length) return 'Ce lieu cache des poches d’air. Repères-en une à l’aller, elle paiera le retour.';
+    if (upgrades.oxygen < level.recommended.oxygen) return `Une bouteille de niveau ${level.recommended.oxygen} est conseillée ici.`;
+    return 'Remonte quand l’aiguille passe la moitié : le retour coûte plus d’air que l’aller.';
+  }
+  if (outcome === 'killed') {
+    if (tally.dashes < 3) return 'L’élan rend intouchable un court instant. Garde-le pour traverser le danger, pas pour le fuir.';
+    if (tally.stuns === 0) return 'L’outil étourdit les prédateurs pendant quelques secondes. Il se recharge : sers-t’en tôt.';
+    return 'Une meilleure combinaison ajoute des cœurs et calme la pression.';
+  }
+  return 'Seul le butin ramené au bateau compte, même un petit filet.';
+}
+
+/** Petite vignette du biome qui vient de s'ouvrir. */
+function biomeCard(sprites, id) {
+  const canvas = el('canvas', { class: 'news__card', 'aria-hidden': 'true' });
+  try { sprites.drawBiomeCard(sizeCanvas(canvas, 56, 40), id, 56, 40); } catch { /* vignette vide */ }
+  return canvas;
+}
+
+export function summaryScreen({ params, progression, sprites, actions, go, calm, after, sound }) {
+  const { result, applied } = params;
+  const level = LEVELS.find((l) => l.id === result.levelId);
+  const won = result.outcome === 'banked';
+  const pending = [];
+  /** Étape d'inscription : cachée jusqu'à son tour, mais déjà présente pour les lecteurs d'écran. */
+  const step = (node, wait, noise) => { node.classList.add('step'); pending.push({ node, wait, noise }); return node; };
+
+  const pace = Math.min(0.2, WRITE_TIME / Math.max(1, result.items.length));
+  const fresh = new Set(applied.newItems);
+  // delete() ne réussit qu'une fois : l'étiquette ne va qu'au premier exemplaire.
+  const lines = result.items.map((item) => step(el('li', {},
+    icon(sprites, item.itemId, 26),
+    el('span', { class: 'entry__name', text: ITEMS[item.itemId]?.name ?? 'Objet' }),
+    fresh.delete(item.itemId) && el('span', { class: 'entry__new', text: 'nouveau' }),
+    el('span', { class: 'entry__gain', text: won ? `+${number(item.gain)}` : number(item.gain) })), pace, 'hover'));
+
+  const sum = (label, value, strong) => step(el('div', { class: strong ? 'is-total' : '' }, el('dt', { text: label }), el('dd', { text: value })), 0.16, 'hover');
+  const totals = el('dl', { class: 'totals' },
+    won && result.depthBonus > 0 && sum('Prime de profondeur', `+${number(result.depthBonus)}`),
+    won && result.cleanBonus > 0 && sum('Prime sans blessure', `+${number(result.cleanBonus)}`),
+    won && sum('Or gagné', `+${number(applied.gold)}`),
+    won && sum('Score', number(result.score), true),
+    !won && result.items.length > 0 && sum('Filet perdu', plural(result.items.reduce((n, i) => n + i.gain, 0), 'pièce'), true));
+
+  const stamp = step(el('p', { class: `stamp ${won ? 'stamp--ok' : 'stamp--lost'}`, 'aria-hidden': 'true', text: won ? 'Déposé' : 'Perdu' }), 0.3, 'click');
+
+  const news = [];
+  if (applied.newRecord) news.push(el('li', { class: 'news news--record' }, icon(sprites, 'trophy', 30), el('span', { text: 'Nouveau record' })));
+  for (const id of applied.newStars) {
+    news.push(el('li', { class: 'news' }, icon(sprites, 'star', 30), el('span', { text: level.stars.find((s) => s.id === id).label })));
+  }
+  for (const id of applied.unlocked) {
+    news.push(el('li', { class: 'news' }, biomeCard(sprites, id), el('span', { text: `Nouveau lieu ouvert : ${LEVELS.find((l) => l.id === id).name}` })));
+  }
+  for (const id of applied.achievements) {
+    news.push(el('li', { class: 'news' }, icon(sprites, 'trophy', 30), el('span', { text: `Succès : ${ACHIEVEMENTS.find((a) => a.id === id)?.name ?? ''}` })));
+  }
+  for (const line of news) step(line, 0.22, 'hover');
+
+  const tip = advice({ result, progression, level });
+  const list = result.items.length > 0
+    ? el('ul', { class: 'entries', tabindex: result.items.length > 8 ? '0' : null, 'aria-label': 'Objets' }, lines)
+    : el('p', { class: 'entries entries--none', text: 'Rien dans le filet.' });
+  const again = button('Replonger', { kind: 'brass', class: 'btn--big', sound: 'none', onClick: () => actions.startDive(level.id) });
+
+  const node = el('div', {}, panel({ title: HEADLINES[result.outcome], className: `panel--wide panel--summary ${won ? '' : 'is-lost'}`,
+    foot: [
+      button('Biomes', { onClick: () => go('levels', { level: applied.unlocked[0] ?? level.id }) }),
+      button('Boutique', { onClick: () => go('shop') }), again] },
+    el('div', { class: 'paper logpage' },
+      el('div', { class: 'logpage__main' },
+        el('p', { class: 'logpage__where', text: [level.name, `${number(result.maxDepth / PX_PER_M)}\u00a0m`, clock(result.time), result.bestCombo > 1 && `combo ×${Math.min(COMBO.max, result.bestCombo)}`].filter(Boolean).join(', ') }),
+        list),
+      el('div', { class: 'logpage__side' }, totals, stamp,
+        news.length > 0 && el('ul', { class: 'newslist', 'aria-label': 'Nouveautés' }, news),
+        tip && el('p', { class: 'tip', text: tip })))));
+
+  /** Sur petit écran, la page finit sur le score plutôt que sur sa dernière ligne. */
+  function showTotal() {
+    totals.querySelector('.is-total')?.scrollIntoView({ block: 'center' });
+  }
+  function finish() {
+    if (!pending.length) return;
+    for (const { node: line } of pending.splice(0)) line.classList.add('is-in');
+    showTotal();
+  }
+  function write() {
+    const next = pending.shift();
+    if (!next) { showTotal(); return; }
+    next.node.classList.add('is-in');
+    if (next.noise) sound(next.noise);
+    next.node.scrollIntoView({ block: 'nearest' });
+    after(next.wait, write);
+  }
+  // Un clic ou une touche affiche tout de suite la page entière.
+  node.addEventListener('pointerdown', finish);
+  node.addEventListener('keydown', finish);
+
+  return { node, parent: 'levels', focus: again, mounted() { if (calm()) finish(); else after(0.35, write); } };
+}

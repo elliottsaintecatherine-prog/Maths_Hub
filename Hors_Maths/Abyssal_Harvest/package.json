@@ -1,0 +1,11 @@
+{
+  "name": "abyssal-harvest",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "description": "Abyssal Harvest : jeu de plongée jouable dans le navigateur, sans dépendance.",
+  "scripts": {
+    "start": "npx serve .",
+    "test": "node --test tests/*.test.js"
+  }
+}

@@ -22,7 +22,7 @@
       margin-top: 16px;
     }
     @media (max-width: 480px) {
-      .roulette-layout { grid-template-columns: 1fr; }
+      .roulette-layout { grid-template-columns: minmax(0, 1fr); justify-items: stretch; }
     }
 
     /* ── Wheel ── */
@@ -210,7 +210,7 @@
         </div>
         <div style="display:flex;align-items:center;gap:6px">
           <button class="btn-train" id="train-toggle" title="Mode Entraînement">📚</button>
-          <div class="balance-badge" id="bank-badge">🪙&nbsp;<span id="bank-val">—</span></div>
+          <div class="balance-badge" id="bank-badge"><span id="bank-val">—</span></div>
         </div>
       </header>
 

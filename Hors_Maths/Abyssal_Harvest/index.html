@@ -1,0 +1,42 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>Abyssal Harvest</title>
+  <meta name="description" content="Abyssal Harvest : plonge, remplis ton filet et regagne le bateau avant la dernière bulle d'air.">
+  <meta name="theme-color" content="#12303a">
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Ccircle cx='16' cy='16' r='14' fill='%23b88a3e' stroke='%235b3f1c' stroke-width='2'/%3E%3Ccircle cx='16' cy='16' r='9' fill='%231d5560' stroke='%235b3f1c' stroke-width='2'/%3E%3Ccircle cx='16' cy='17' r='4.5' fill='%23f3ead6'/%3E%3C/svg%3E">
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <main id="game" class="game">
+    <canvas id="view" class="game__canvas" aria-label="Abyssal Harvest, zone de jeu"></canvas>
+    <div id="hud" class="hud" hidden></div>
+    <div id="touch" class="touch" hidden>
+      <button type="button" class="touch__btn touch__btn--pause" data-press="pause" aria-label="Pause"></button>
+      <button type="button" class="touch__btn touch__btn--drop" data-press="drop" aria-label="Larguer du lest">Lest</button>
+      <button type="button" class="touch__btn touch__btn--action" data-press="action" aria-label="Outil ou ouvrir un coffre">Outil</button>
+      <button type="button" class="touch__btn touch__btn--dash" data-press="dash" aria-label="Accélérer">Élan</button>
+    </div>
+    <div id="menus" class="menus"></div>
+    <div id="toasts" class="toasts" role="status" aria-live="polite"></div>
+  </main>
+  <noscript>Abyssal Harvest a besoin de JavaScript pour fonctionner.</noscript>
+  <script>
+    // Coupure pendant le chargement : sans ce message, l'écran resterait vide.
+    function chargementRate() {
+      const boite = document.createElement('p');
+      boite.className = 'load-error';
+      boite.textContent = 'Connexion perdue pendant le chargement. ';
+      const bouton = document.createElement('button');
+      bouton.type = 'button';
+      bouton.textContent = 'Recharger';
+      bouton.onclick = () => location.reload();
+      boite.append(bouton);
+      document.body.append(boite);
+    }
+  </script>
+  <script type="module" src="src/main.js" onerror="chargementRate()"></script>
+</body>
+</html>

@@ -14,9 +14,9 @@ const relief = [
 
 /**
  * O2_requis = (prof_max / v_descente + t_recolte + prof_max / v_remontee_chargee) * conso_pression
- *           = (1040 x 1,66 / 200 + 20 + 1040 x 1,66 / 132) x 1,07
- *           = (8,6 + 20 + 13,1) x 1,07 = 44,6 s
- * O2 recommandé : 60 s (bouteille 0, palmes 0). Ratio 0,74 < 0,75.
+ *           = (1040 x 1,66 / 200 + 5 + 1040 x 1,66 / 132) x 1,00
+ *           = (8,6 + 5 + 13,1) x 1,00 = 26,7 s
+ * Disponible : 20 s (bouteille 0, palmes 0) + 16 s (moitié des poches d'air) = 36 s. Ratio 0,74 < 0,75.
  */
 export const lagon = chartLevel({
   id: 'lagon', index: 0,
@@ -24,7 +24,7 @@ export const lagon = chartLevel({
   tagline: 'Eau claire, courants sages. Tout commence ici.',
   world, relief, seed: 11,
   boat: { x: 1660 }, spawn: [1660, 56],
-  pressure: 1.07,
+  pressure: 1,
   darkness: { start: 700, full: 1040, max: 0.12 },
   recommended: { oxygen: 0, fins: 0 },
   unlock: { level: null, banked: 0 },
@@ -57,7 +57,7 @@ export const lagon = chartLevel({
     ],
     chests: k.chests([[910, 570, ['treasure_coins', 'pearl_white']], [2350, 880, ['treasure_coins', 'pearl_blue']]]),
     relic: k.relic(3040, 780, 'relic_lagon'),
-    airPockets: k.airPockets([[1560, 640, 34, 11], [2850, 860, 36, 13]]),
+    airPockets: k.airPockets([[1560, 640, 34, 14], [2850, 860, 36, 18]]),
     currents: [],
     kelp: [...k.forest(290, 480, 160, 40, 60, 110), ...k.forest(1070, 1300, 560, 42, 60, 105), ...k.forest(2570, 2760, 900, 40, 120, 230)],
     mines: [], vents: [],
@@ -74,9 +74,9 @@ export const lagon = chartLevel({
       goldenChest: [[1220, k.floor(1220, 500)], [2085, k.floor(2085, 300)], [2660, k.floor(2660, 800)]]
     },
     signs: [
-      { x: 1560, y: 100, text: 'Nage avec {move}. Suis les perles, elles descendent.' },
+      { x: 1560, y: 100, text: 'Nage avec {move}. À court d’air ? Remonte respirer.' },
       { x: 1310, y: 330, text: 'Une palourde s’ouvre, respire, puis tremble. Sers-toi avant.' },
-      { x: 2220, y: 90, text: 'Méduses. {dash} pour filer entre deux filaments.' },
+      { x: 2220, y: 90, text: 'Une piqûre te coûte de l’air. {dash} pour filer.' },
       { x: 1200, y: 480, text: 'Reste près du coffre et maintiens {act}.' },
       { x: 1900, y: 210, text: 'Filet trop lourd ? {drop} largue l’objet le moins cher.' },
       { x: 1310, y: 90, text: 'Ton butin ne compte qu’une fois remonté au bateau.' }

@@ -20,9 +20,9 @@ const relief = [
 
 /**
  * O2_requis = (prof_max / v_descente + t_recolte + prof_max / v_remontee_chargee) * conso_pression
- *           = (4650 x 1,05 / 302 + 30 + 4650 x 1,05 / 199,3) x 1,60
- *           = (16,2 + 30 + 24,5) x 1,60 = 113,1 s
- * O2 recommandé : 152 s (bouteille 4, palmes 4). Ratio 0,74 < 0,75.
+ *           = (4650 x 1,05 / 302 + 8 + 4650 x 1,05 / 199,3) x 1,60
+ *           = (16,2 + 8 + 24,5) x 1,60 = 77,9 s
+ * Disponible : 66 s (bouteille 4, palmes 4) + 50,5 s (moitié des poches d'air) = 116,5 s. Ratio 0,67 < 0,75.
  */
 export const faille = chartLevel({
   id: 'faille', index: 4,

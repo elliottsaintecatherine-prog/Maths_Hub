@@ -165,6 +165,7 @@ export function createHud({ root, toastRoot, bus, sprites, getSettings }) {
   offs.push(
     bus.on(EVENTS.ACHIEVEMENT, ({ name, description }) => toasts.push({ name, description })),
     bus.on(EVENTS.SETTINGS, ({ settings }) => root.classList.toggle('is-calm', settings.reducedMotion)),
+    bus.on(EVENTS.HURT, ({ air }) => { if (ui && !root.hidden && air > 0) replay(ui.air, 'is-hit'); }),
     bus.on(EVENTS.NET_FULL, () => { if (ui && !root.hidden) replay(ui.net, 'is-refused'); })
   );
 

@@ -91,10 +91,12 @@ export function createRenderer({ canvas, assets, sprites, bus, getSettings }) {
     }),
     bus.on(EVENTS.NET_FULL, ({ x, y }) => tags.add('FILET PLEIN', x, y - 44, 'warn')),
     bus.on(EVENTS.BALLAST, ({ x, y }) => { tags.add('LEST LARGUÉ', x, y + 44, 'gain'); particles.burst(KIND.bubble, x, y, 9, 90, 4, 0.8); }),
-    bus.on(EVENTS.HURT, ({ x, y }) => {
+    bus.on(EVENTS.HURT, ({ x, y, air }) => {
+      if (air >= 0.5) tags.add(`−${Math.round(air)} S D’AIR`, x, y - 48, 'warn');
       jolt(SHAKE_MAX); flare(UI.danger, OPACITY.hurtFlash); burst = 0.22;
       particles.burst(KIND.shard, x, y, 9, 240, 6, 0.5, UI.hp);
-      particles.burst(KIND.bubble, x, y, 12, 160, 5, 0.9);
+      // L'air perdu s'échappe : d'autant plus de bulles que la fuite est forte.
+      particles.burst(KIND.bubble, x, y, clamp(10 + Math.round(air * 2), 10, 30), 180, 6, 1.1);
     }),
     bus.on(EVENTS.DASH, ({ x, y, dx, dy }) => {
       const a = Math.atan2(-dy, -dx);

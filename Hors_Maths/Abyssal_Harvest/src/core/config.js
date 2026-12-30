@@ -34,7 +34,7 @@ export const PHYSICS = Object.freeze({
   dashImpulse: 430,
   dashDuration: 0.2,
   dashCooldown: 1.1,
-  dashO2: 1.2,
+  dashO2: 0.8,
   dashInvuln: 0.24,
   playerRadius: 15,
   /** Les zones de dégâts sont réduites de ce facteur : indulgence. */
@@ -48,7 +48,7 @@ export const PHYSICS = Object.freeze({
 
 /** Valeurs de base du plongeur, améliorations à 0. L'O2 se compte en secondes à pression 1. */
 export const BASE_STATS = Object.freeze({
-  o2Max: 60,
+  o2Max: 20,
   hpMax: 3,
   speed: 200,
   capacity: 10,
@@ -60,6 +60,11 @@ export const BASE_STATS = Object.freeze({
   gearCooldown: 7,
   gearRange: 170,
   gearStun: 2.2
+});
+
+/** Air perdu à chaque coup, en part de la bouteille pleine : le danger pèse autant avec une petite qu'une grande. */
+export const HIT_AIR = Object.freeze({
+  clam: 0.1, vent: 0.12, jellyfish: 0.15, moray: 0.18, anglerfish: 0.2, shark: 0.22, mine: 0.25, leviathan: 0.3
 });
 
 /** Mètres sous lesquels le retour au bateau termine la plongée (évite une fin au départ). */

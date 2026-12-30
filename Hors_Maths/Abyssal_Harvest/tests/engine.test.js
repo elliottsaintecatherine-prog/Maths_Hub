@@ -1,7 +1,7 @@
 /** Moteur : règles, équité, robustesse et sensations, sur un niveau d'essai puis sur les vrais biomes. */
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { BASE_STATS, COMBO, LOOP, PHYSICS } from '../src/core/config.js';
+import { HIT_AIR, BASE_STATS, COMBO, LOOP, PHYSICS } from '../src/core/config.js';
 import { createEventBus, EVENTS } from '../src/core/eventBus.js';
 import { createRng } from '../src/core/rng.js';
 import { getItem } from '../src/data/items.js';
@@ -293,7 +293,7 @@ test('bateau : rien avant d’avoir plongé, puis dépôt unique avec bonus', ()
 
 test('bateau, filet vide : respirer ne termine pas la plongée, attendre à l’arrêt si', () => {
   const back = (o2) => {
-    const s = setup();
+    const s = setup({ stats: { o2Max: 60 } });
     s.dive.armed = true;
     s.dive.player.o2 = o2;
     return s;
@@ -342,6 +342,26 @@ test('abandon et mort : une seule fin, rien n’est gagné', () => {
 });
 
 /* ------------------------------------------------------------------ Butin */
+
+test('coup reçu : une part de la bouteille s’échappe, et elle peut suffire à noyer', () => {
+  const sting = (o2, o2Max) => {
+    const level = basin({ creatures: [{ kind: 'jellyfish', x: 1500, y: 900, path: [[1500, 900], [1500, 901]], speed: 1, sight: 0 }] });
+    const s = setup({ level, stats: { o2Max }, at: [1500, 900] });
+    s.dive.player.o2 = o2;
+    s.run(0.1);
+    return s;
+  };
+  for (const o2Max of [20, 80]) {
+    const { of, dive } = sting(o2Max, o2Max);
+    const [hit] = of(EVENTS.HURT);
+    assert.equal(hit.source, 'jellyfish');
+    assert.ok(Math.abs(hit.air - o2Max * HIT_AIR.jellyfish) < 1e-9);
+    assert.ok(dive.player.o2 < o2Max - hit.air + 1e-9);
+  }
+  const last = sting(1.5, 20);
+  assert.equal(last.dive.result.outcome, 'drowned');
+  assert.equal(last.of(EVENTS.DIVE_END).length, 1);
+});
 
 test('capacité, largage du moins cher et reprise sans gonfler le gain', () => {
   const pearls = [['pearl_white', 0], ['pearl_blue', 60], ['pearl_gold', 120], ['pearl_black', 180]]
@@ -638,7 +658,7 @@ for (const level of LEVELS) {
       let spent = 0;
       for (let i = 0; i < 36000; i++) {
         // Air renouvelé et dépôt bloqué : on veut dix minutes d'une seule plongée.
-        if (player.o2 < 5) player.o2 = stats.o2Max;
+        if (player.o2 < stats.o2Max / 2) player.o2 = stats.o2Max;
         dive.boatHold = 0;
         const next = input();
         const start = performance.now();
@@ -687,7 +707,7 @@ test('après la chasse, chaque prédateur retrouve son poste', () => {
   for (const level of LEVELS) {
     const { dive, run } = setup({ level, stats: { ...computeStats({ fins: 3 }), hpMax: 1e6, o2Max: 1e6 }, seed: 4 });
     const input = monkey(8);
-    run(400, () => { dive.boatHold = 0; return input(); });
+    run(400, () => { dive.boatHold = 0; dive.player.o2 = dive.stats.o2Max; return input(); });
     // En surface, à côté du bateau : hors de portée des prédateurs et du dépôt.
     teleport(dive, level.boat.x + 170, 10);
     run(100);
@@ -752,10 +772,20 @@ function robotDive(level, stats, seed) {
   const goals = [...level.pearls.map((p) => [p.x, p.y]), ...level.clams.map((c) => [c.x, c.y - 34])]
     .sort((a, b) => Math.hypot(a[0] - player.x, a[1] - player.y) - Math.hypot(b[0] - player.x, b[1] - player.y));
   const home = flowTo(sim.solids, level.boat.x, 30);
+  // Loin du bateau, la surface rend l'air sans mettre fin à la plongée.
+  const surface = flowTo(sim.solids, level.boat.x + 320, 14);
   let flow = null;
   let timer = 0;
+  let breaths = 3;
+  let gasping = false;
   s.run(240, () => {
-    const leave = player.o2 < stats.o2Max * 0.6 || player.weight >= stats.capacity * 0.8 || !goals.length;
+    if (!gasping && player.o2 < stats.o2Max * 0.5) { gasping = true; breaths--; }
+    if (gasping && player.o2 > stats.o2Max * 0.97) { gasping = false; timer = 0; }
+    const leave = breaths < 0 || player.weight >= stats.capacity * 0.8 || !goals.length;
+    if (gasping && !leave) {
+      const [x, y] = surface(player.x, player.y);
+      return press({ x, y });
+    }
     if (!leave && --timer <= 0) {
       flow = flowTo(sim.solids, ...goals.shift());
       timer = 420;

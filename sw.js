@@ -12,7 +12,7 @@ const CACHE = 'maths-hub-v1';
 const DELAI_RESEAU_MS = 5000;
 
 const SOCLE = [
-  './', 'index.html', 'login.html', 'profile.html', 'economy.js', 'auth/supabase.js',
+  './', 'index.html', 'login.html', 'profile.html', 'economy.js', 'auth/supabase.js', 'shared/competences.js',
   'manifest.webmanifest', 'app/pwa.js', 'app/icones/icone-192.png',
   // Vignettes du hub : elles se chargent avant que ce fichier ne prenne la main.
   'Le_Voleur/le_voleur.png', 'Vecthorreur/vecthorreur.png', 'neural_knockout/neural_knockout.png',

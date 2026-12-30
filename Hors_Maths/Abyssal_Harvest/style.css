@@ -165,8 +165,9 @@ kbd {
 .sounding .btn--big { min-width: 236px; }
 .title__record {
   display: flex; align-items: baseline; gap: 8px; right: calc(20px + var(--safe-r)); bottom: calc(20px + var(--safe-b)); padding: 6px 16px;
-  background: var(--wood) var(--planks); border: 3px solid var(--ink); border-radius: 3px; color: var(--textOnWood);
+  background: var(--wood) var(--planks); border: 3px solid var(--ink); border-radius: 3px; color: var(--textOnWood); font: inherit; cursor: pointer; min-height: 44px;
 }
+.title__record:hover { box-shadow: inset 0 0 0 2px var(--brass); }
 .screen--title .unsaved { left: 50%; bottom: calc(8px + var(--safe-b)); transform: translateX(-50%); width: min(440px, 92vw); }
 .title__record strong { font-size: 19px; }
 .title__record strong + span { margin-left: 8px; }
@@ -261,6 +262,19 @@ kbd {
 .trophies li:not(.is-done) { color: var(--inkSoft); }
 .ledger { display: grid; grid-template-columns: 1fr 1fr; gap: 0 48px; padding: 24px 36px; font-size: 19px; }
 .ledger div { display: flex; justify-content: space-between; gap: 16px; padding: 11px 0; border-bottom: 1px solid var(--paperLine); }
+
+/* Classement du hub */
+.ranking { display: grid; gap: 12px; padding: 20px 28px; align-content: start; }
+.ranking__scopes { display: flex; gap: 10px; }
+.ranking__scope[aria-pressed="true"] { background: var(--brass); color: var(--textOnBrass); }
+.ranking__note:empty { display: none; }
+.ranking a { color: inherit; font-weight: 700; }
+.ranking__list { display: grid; margin: 0; padding: 0; list-style: none; font-size: 19px; }
+.ranking__list li { display: grid; grid-template-columns: 44px 1fr 44px auto; align-items: baseline; gap: 12px; padding: 9px 10px; border-bottom: 1px solid var(--paperLine); }
+.ranking__list li.is-me { background: var(--paperHover); font-weight: 700; box-shadow: inset 4px 0 0 var(--brass); }
+.ranking__name { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.ranking__grade { text-align: center; font-weight: 700; }
+.rankline { min-height: 44px; padding: 6px 0; background: none; border: 0; color: inherit; font: inherit; text-align: left; text-decoration: underline; cursor: pointer; }
 
 /* ------------------------------------------------------------------ Réglages */
 .settings { display: grid; grid-template-columns: 1fr 1fr; gap: 20px; align-items: stretch; }
@@ -370,6 +384,8 @@ input[type="text"] { width: 100%; min-height: 44px; padding: 4px 12px; font-weig
 .net__weight { font-weight: 700; font-variant-numeric: tabular-nums; }
 .net.is-full .meter__fill { background: repeating-linear-gradient(120deg, var(--o2Low) 0 5px, var(--danger) 5px 8px); }
 .net.is-full .net__weight::after { content: " plein"; }
+.air.is-hit { animation: refuse 0.35s linear; }
+.air.is-hit .gauge__level { stroke: var(--danger); }
 .net.is-refused { animation: refuse 0.3s linear; }
 @keyframes refuse { 25% { transform: translateX(-5px); } 75% { transform: translateX(5px); } }
 /* En bas à gauche : le centre reste libre, c'est là qu'on regarde en descendant. */

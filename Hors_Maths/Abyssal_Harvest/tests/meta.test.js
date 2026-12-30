@@ -1,3 +1,4 @@
+import { createHub, skillsOf } from '../src/meta/hub.js';
 import { readdirSync, readFileSync } from 'node:fs';
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
@@ -439,4 +440,72 @@ test('style.css reprend exactement les couleurs du thème', () => {
   const colors = [...root.matchAll(/--(\w+): (#[0-9a-f]{6});/g)];
   assert.ok(colors.length > 25);
   for (const [, name, value] of colors) assert.equal(value, UI[name], name);
+});
+
+/* ------------------------------------------------------------------ Lien avec le Maths Hub */
+
+const dived = (patch = {}) => ({
+  levelId: 'kelp', outcome: 'banked', items: [{ itemId: 'pearl_blue', value: 24, gain: 48, weight: 5 }], gold: 48, score: 60,
+  bestCombo: 3, maxDepth: 975, tally: { hits: 1, nearMisses: 1, stuns: 0 }, ...patch
+});
+const CONTEXT = { capacity: 10, depth: 1950 };
+
+function hubDouble({ user = null, auth = true, online = true } = {}) {
+  const calls = [];
+  const ranking = {
+    init: (config) => calls.push(['init', config]),
+    saveScore: async (entry, options) => { calls.push(['save', entry, options]); return { ...entry, online: online && !options.skipOnline }; },
+    loadLocal: () => [{ name: 'Invité', score: 60 }],
+    loadOnline: async () => [{ name: 'lea', score: 900 }, { name: 'tom', score: 60 }],
+    calculerRang: () => ({ grade: 'F', label: 'Recrue' })
+  };
+  let loads = 0;
+  const hub = createHub({
+    enabled: true, getPseudo: () => '',
+    load: async () => { loads++; return { ranking, auth: auth ? { getCurrentUser: async () => user && { username: user }, saveGameScore() {}, getLeaderboard() {} } : null }; }
+  });
+  return { hub, calls, loads: () => loads };
+}
+
+test('hub : compétences d’une plongée, seulement si elle est réussie', () => {
+  const points = Object.fromEntries(skillsOf(dived(), CONTEXT).map((s) => [s.competence, s.points]));
+  assert.deepEqual(points, { gestion_ressources: 50, prise_de_risque: 38, reactivite: 60 });
+  for (const outcome of ['drowned', 'killed', 'abandoned']) assert.deepEqual(skillsOf(dived({ outcome }), CONTEXT), []);
+  assert.deepEqual(skillsOf(dived({ items: [] }), CONTEXT), []);
+  for (const s of skillsOf(dived({ bestCombo: 5, maxDepth: 9999, tally: { hits: 9, nearMisses: 99, stuns: 9 } }), CONTEXT)) {
+    assert.ok(s.points > 0 && s.points <= 100);
+  }
+});
+
+test('hub : score envoyé sous le compte, invité gardé en local, rien pour une plongée perdue', async () => {
+  const known = hubDouble({ user: 'lea' });
+  assert.equal(await known.hub.submit(dived({ score: 99999 }), CONTEXT), 'online');
+  const [, entry, options] = known.calls.find(([kind]) => kind === 'save');
+  assert.deepEqual(entry, { name: 'lea', score: 15600, biome: 'kelp' });
+  assert.equal(options.skipOnline, false);
+  assert.equal(options.competencies.length, 3);
+
+  assert.equal(await hubDouble().hub.submit(dived(), CONTEXT), 'guest');
+  assert.equal(await hubDouble({ user: 'lea', online: false }).hub.submit(dived(), CONTEXT), 'offline');
+  const lost = hubDouble({ user: 'lea' });
+  assert.equal(await lost.hub.submit(dived({ outcome: 'drowned' }), CONTEXT), null);
+  assert.equal(lost.loads(), 0, 'aucun chargement inutile');
+});
+
+test('hub : sans réseau le jeu continue, et le lien est retenté ensuite', async () => {
+  const cut = hubDouble({ auth: false });
+  assert.equal(await cut.hub.submit(dived(), CONTEXT), 'offline');
+  assert.equal(await cut.hub.board('global'), null);
+  assert.equal((await cut.hub.board('local')).rows.length, 1);
+  assert.equal(cut.loads(), 3);
+  const broken = createHub({ enabled: true, getPseudo: () => '', load: async () => { throw new Error('absent'); } });
+  assert.equal(await broken.submit(dived(), CONTEXT), null);
+  assert.equal(await broken.board('local'), null);
+  assert.equal(await createHub({ enabled: false, getPseudo: () => '' }).submit(dived(), CONTEXT), null);
+});
+
+test('hub : le classement mondial signale la ligne du joueur', async () => {
+  const { rows, user } = await hubDouble({ user: 'tom' }).hub.board('global');
+  assert.equal(user, 'tom');
+  assert.deepEqual(rows.map((r) => [r.rank, r.name, r.me]), [[1, 'lea', false], [2, 'tom', true]]);
 });

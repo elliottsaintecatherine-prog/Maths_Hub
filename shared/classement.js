@@ -140,7 +140,8 @@
     // 2) Mondial (Supabase) — si auth dispo
     if (!opts.skipOnline && root._scolarisAuth && typeof root._scolarisAuth.saveGameScore === 'function') {
       try {
-        await root._scolarisAuth.saveGameScore(CFG.gameId, full.score, opts.competencies || []);
+        // online : le jeu peut dire à l'élève si son score est vraiment parti.
+        full.online = (await root._scolarisAuth.saveGameScore(CFG.gameId, full.score, opts.competencies || [])) === true;
       } catch (e) {
         console.warn('[classement] saveGameScore failed:', e && e.message);
       }

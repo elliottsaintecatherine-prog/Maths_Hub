@@ -4,7 +4,7 @@
  * Tout l'état vit dans l'objet rendu par createDive ; dive.sim regroupe l'interne du moteur (roche, hasard,
  * minuteries) et ne concerne ni le rendu ni l'interface.
  */
-import { BOAT_ZONE, COMBO, DIVE_ARM_DEPTH_M, O2_LOW, PHYSICS, PX_PER_M, SURFACE_BREATH_RATE } from '../core/config.js';
+import { HIT_AIR, BOAT_ZONE, COMBO, DIVE_ARM_DEPTH_M, O2_LOW, PHYSICS, PX_PER_M, SURFACE_BREATH_RATE } from '../core/config.js';
 import { EVENTS } from '../core/eventBus.js';
 import { createRng } from '../core/rng.js';
 import { getItem } from '../data/items.js';
@@ -307,7 +307,9 @@ function hurt(dive, source, fromX, fromY) {
   const d = distance(player.x, player.y, fromX, fromY);
   const ux = d > 1 ? (player.x - fromX) / d : 0;
   const uy = d > 1 ? (player.y - fromY) / d : -1;
+  const air = Math.min(player.o2, dive.stats.o2Max * (HIT_AIR[source] ?? 0));
   player.hp -= 1;
+  player.o2 -= air;
   player.vx = ux * PHYSICS.knockback;
   player.vy = uy * PHYSICS.knockback;
   player.dashTime = 0;
@@ -316,8 +318,9 @@ function hurt(dive, source, fromX, fromY) {
   sim.calm = CALM;
   dive.tally.hits++;
   setCombo(dive, 0);
-  bus.emit(EVENTS.HURT, { x: player.x, y: player.y, hp: player.hp, source });
+  bus.emit(EVENTS.HURT, { x: player.x, y: player.y, hp: player.hp, air, source });
   if (player.hp <= 0) endDive(dive, 'killed');
+  else if (player.o2 <= 0) endDive(dive, 'drowned');
   return true;
 }
 

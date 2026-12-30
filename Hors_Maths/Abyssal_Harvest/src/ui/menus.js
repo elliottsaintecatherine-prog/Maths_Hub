@@ -22,7 +22,7 @@ const GUARD_MS = 260;
 const SUMMARY_GUARD_MS = 900;
 const SUMMARY_QUIET_MS = 500;
 
-export function createMenus({ root, bus, progression, sprites, actions }) {
+export function createMenus({ root, bus, progression, sprites, hub, actions }) {
   const abort = new AbortController();
   const listen = (type, fn, capture = false) => root.addEventListener(type, fn, { signal: abort.signal, capture });
   /** @type {{name:string, node:HTMLElement, close:() => void, back?:() => boolean, opener:string}|null} */
@@ -51,7 +51,7 @@ export function createMenus({ root, bus, progression, sprites, actions }) {
     const timers = new Set();
     const cleanups = [];
     const kit = {
-      progression, sprites, actions, params, memory, sound, calm,
+      progression, sprites, hub, actions, params, memory, sound, calm,
       from: origin,
       signal: life.signal,
       go: (next, nextParams) => show(next, nextParams),

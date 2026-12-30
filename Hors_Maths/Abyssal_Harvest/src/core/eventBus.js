@@ -11,7 +11,7 @@ export const EVENTS = Object.freeze({
   DEPOSIT: 'dive:deposit',            // { x, y, value, count }
   // Plongeur
   DASH: 'player:dash',                // { x, y, dx, dy }
-  HURT: 'player:hurt',                // { x, y, hp, source }   source : HazardSource
+  HURT: 'player:hurt',                // { x, y, hp, air, source }   air : secondes perdues ; source : HazardSource
   O2_LOW: 'player:o2low',             // { active }             bascule au passage sous / au-dessus de O2_LOW
   AIR: 'player:air',                  // { x, y, kind }         kind : 'surface' | 'pocket' (début d'inspiration)
   WALL: 'player:wall',                // { x, y, speed }

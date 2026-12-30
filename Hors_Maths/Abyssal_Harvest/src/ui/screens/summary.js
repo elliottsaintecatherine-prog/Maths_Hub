@@ -22,10 +22,11 @@ function advice({ result, progression, level }) {
     return null;
   }
   if (outcome === 'drowned') {
+    if (tally.hits > 0) return 'Chaque coup reçu vide une partie de la bouteille. Garde tes distances, ou passe d’un élan.';
     if (weight > capacity * 0.6 && tally.ballast === 0) return 'Un filet plein ralentit la remontée d’un tiers. Larguer un objet bon marché aurait sauvé tous les autres.';
     if (tally.airPockets === 0 && level.airPockets?.length) return 'Ce lieu cache des poches d’air. Repères-en une à l’aller, elle paiera le retour.';
     if (upgrades.oxygen < level.recommended.oxygen) return `Une bouteille de niveau ${level.recommended.oxygen} est conseillée ici.`;
-    return 'Remonte quand l’aiguille passe la moitié : le retour coûte plus d’air que l’aller.';
+    return 'Remonte quand l’aiguille passe la moitié : le retour coûte plus d’air que l’aller. Tu peux respirer en surface et replonger sans perdre ton filet.';
   }
   if (outcome === 'killed') {
     if (tally.dashes < 3) return 'L’élan rend intouchable un court instant. Garde-le pour traverser le danger, pas pour le fuir.';
@@ -42,7 +43,7 @@ function biomeCard(sprites, id) {
   return canvas;
 }
 
-export function summaryScreen({ params, progression, sprites, actions, go, calm, after, sound }) {
+export function summaryScreen({ params, progression, sprites, actions, go, calm, after, sound, signal }) {
   const { result, applied } = params;
   const level = LEVELS.find((l) => l.id === result.levelId);
   const won = result.outcome === 'banked';
@@ -82,6 +83,19 @@ export function summaryScreen({ params, progression, sprites, actions, go, calm,
   }
   for (const line of news) step(line, 0.22, 'hover');
 
+  // L'envoi au classement se termine après l'ouverture du bilan : la ligne se remplit à ce moment-là.
+  const RANKED = {
+    online: 'Score inscrit au classement mondial',
+    guest: 'Score gardé sur cet appareil. Connecte-toi au Maths Hub pour le classement mondial',
+    offline: 'Classement mondial injoignable : score gardé sur cet appareil'
+  };
+  const rankLine = el('button', { type: 'button', class: 'rankline', hidden: true, on: { click: () => go('codex', { tab: 'ranking' }) } });
+  params.ranked?.then((state) => {
+    if (signal.aborted || !RANKED[state]) return;
+    rankLine.textContent = RANKED[state];
+    rankLine.hidden = false;
+  });
+
   const tip = advice({ result, progression, level });
   const list = result.items.length > 0
     ? el('ul', { class: 'entries', tabindex: result.items.length > 8 ? '0' : null, 'aria-label': 'Objets' }, lines)
@@ -96,7 +110,7 @@ export function summaryScreen({ params, progression, sprites, actions, go, calm,
       el('div', { class: 'logpage__main' },
         el('p', { class: 'logpage__where', text: [level.name, `${number(result.maxDepth / PX_PER_M)}\u00a0m`, clock(result.time), result.bestCombo > 1 && `combo ×${Math.min(COMBO.max, result.bestCombo)}`].filter(Boolean).join(', ') }),
         list),
-      el('div', { class: 'logpage__side' }, totals, stamp,
+      el('div', { class: 'logpage__side' }, totals, stamp, rankLine,
         news.length > 0 && el('ul', { class: 'newslist', 'aria-label': 'Nouveautés' }, news),
         tip && el('p', { class: 'tip', text: tip })))));
 

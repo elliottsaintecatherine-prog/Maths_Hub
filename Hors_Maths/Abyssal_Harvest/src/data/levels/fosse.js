@@ -17,9 +17,9 @@ const relief = [
 
 /**
  * O2_requis = (prof_max / v_descente + t_recolte + prof_max / v_remontee_chargee) * conso_pression
- *           = (3550 x 1,17 / 274 + 28 + 3550 x 1,17 / 180,8) x 1,38
- *           = (15,2 + 28 + 23) x 1,38 = 91,3 s
- * O2 recommandé : 122 s (bouteille 3, palmes 3). Ratio 0,75 < 0,75.
+ *           = (3550 x 1,17 / 274 + 8 + 3550 x 1,17 / 180,8) x 1,38
+ *           = (15,2 + 8 + 23) x 1,38 = 63,7 s
+ * Disponible : 52 s (bouteille 3, palmes 3) + 37,5 s (moitié des poches d'air) = 89,5 s. Ratio 0,71 < 0,75.
  */
 export const fosse = chartLevel({
   id: 'fosse', index: 3,

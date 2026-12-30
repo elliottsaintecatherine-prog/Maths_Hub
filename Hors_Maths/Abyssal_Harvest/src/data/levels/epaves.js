@@ -47,9 +47,9 @@ const capsized = hull([
 
 /**
  * O2_requis = (prof_max / v_descente + t_recolte + prof_max / v_remontee_chargee) * conso_pression
- *           = (2650 x 1,13 / 248 + 26 + 2650 x 1,13 / 163,7) x 1,30
- *           = (12,1 + 26 + 18,3) x 1,30 = 73,3 s
- * O2 recommandé : 98 s (bouteille 2, palmes 2). Ratio 0,75 < 0,75.
+ *           = (2650 x 1,13 / 248 + 8 + 2650 x 1,13 / 163,7) x 1,30
+ *           = (12,1 + 8 + 18,3) x 1,30 = 49,9 s
+ * Disponible : 41 s (bouteille 2, palmes 2) + 29,5 s (moitié des poches d'air) = 70,5 s. Ratio 0,71 < 0,75.
  */
 export const epaves = chartLevel({
   id: 'epaves', index: 2,

@@ -1,7 +1,8 @@
 # Abyssal Harvest
 
 Jeu de plongée jouable dans le navigateur. Remplis ton filet, puis regagne le bateau avant la dernière bulle d'air :
-tant que le butin n'est pas à bord, il peut être perdu.
+tant que le butin n'est pas à bord, il peut être perdu. La bouteille de départ ne tient que 20 secondes, et chaque coup
+reçu en vide une partie : remonte respirer aussi souvent qu'il le faut.
 
 ## Lancer le jeu
 
@@ -31,11 +32,23 @@ Sur un clavier AZERTY, `Q` sert à nager vers la gauche : le lest se largue donc
 
 ## Données et vie privée
 
-Toute la progression reste dans le `localStorage` du navigateur : pas de compte, pas de synchronisation.
+Toute la progression (or, améliorations, musée, réglages) reste dans le `localStorage` du navigateur.
 
-Le classement en ligne est **désactivé par défaut**. Pour l'activer, renseigner `LEADERBOARD_URL` dans
+**Classement et compétences du Maths Hub** (`src/meta/hub.js`) : après une plongée réussie, un élève connecté au hub
+envoie son score et ses points de compétences sous son compte, comme dans les autres jeux. Un invité n'envoie rien : son
+score reste dans le classement de l'appareil. Le jeu servi seul, hors du hub, n'a pas de classement.
+
+| Compétence (araignée du profil, « Transversal ») | Points par plongée, sur 100 |
+|---|---|
+| Gérer une ressource | part du filet remplie |
+| Évaluer un risque | profondeur atteinte, moins 25 % par coup reçu |
+| Réagir vite | esquives, prédateurs étourdis, combo |
+
+Si plusieurs jeux travaillent la même compétence, le profil affiche la moyenne (`shared/competences.js`).
+
+Un second classement, indépendant du hub, est **désactivé par défaut**. Pour l'activer, renseigner `LEADERBOARD_URL` dans
 `src/core/config.js`. Le jeu envoie alors, après une plongée et seulement si le record a progressé, un `POST` JSON
-`{ "score": 1234, "version": "1.0.0" }`, avec `"pseudo"` si le joueur en a saisi un. Rien d'autre ne quitte l'appareil.
+`{ "score": 1234, "version": "1.0.0" }`, avec `"pseudo"` si le joueur en a saisi un. Il n'envoie rien d'autre.
 Le serveur doit autoriser l'origine du jeu (CORS) et répondre par un code 2xx. Un score envoyé par un navigateur peut
 être falsifié : c'est au serveur de borner et de filtrer.
 

@@ -17,11 +17,11 @@ function line(id, name, description, levels) {
 /** @type {readonly import('../core/types.js').UpgradeDef[]} */
 export const UPGRADES = Object.freeze([
   line('oxygen', 'Bouteille', 'Plus d’air, donc plus de temps pour hésiter.', [
-    [70, '78 s d’air', { o2Max: 78 }],
-    [260, '98 s d’air', { o2Max: 98 }],
-    [850, '122 s d’air', { o2Max: 122 }],
-    [2600, '152 s d’air', { o2Max: 152 }],
-    [6800, '185 s d’air', { o2Max: 185 }]
+    [70, '30 s d’air', { o2Max: 30 }],
+    [260, '41 s d’air', { o2Max: 41 }],
+    [850, '52 s d’air', { o2Max: 52 }],
+    [2600, '66 s d’air', { o2Max: 66 }],
+    [6800, '80 s d’air', { o2Max: 80 }]
   ]),
   line('fins', 'Palmes', 'De longues palmes ivoire : la remontée devient une formalité.', [
     [90, 'Nage +12 %', { speed: 224 }],

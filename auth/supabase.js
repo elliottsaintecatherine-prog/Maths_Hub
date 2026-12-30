@@ -74,10 +74,11 @@ export async function isLoggedIn() {
  * @param {string} gameId         - 'voleur' | 'neural_knockout' | 'vecthorreur'
  * @param {number} score          - score total de la partie
  * @param {Array}  competencies   - [{annee, chapitre, competence, points}, ...]
+ * @returns {Promise<boolean>} vrai si le score est enregistré en ligne
  */
 export async function saveGameScore(gameId, score, competencies = []) {
   const user = await getCurrentUser();
-  if (!user) return; // invité → pas de sauvegarde en ligne
+  if (!user) return false; // invité → pas de sauvegarde en ligne
 
   const { error: ge } = await supabase.from('game_scores').insert({
     user_id: user.id,
@@ -98,22 +99,23 @@ export async function saveGameScore(gameId, score, competencies = []) {
     const { error: ce } = await supabase.from('competency_scores').insert(rows);
     if (ce) console.error('[scores] competency_scores error:', ce.message);
   }
+  return !ge;
 }
 
 /**
- * Classement global (toutes compétences) ou par jeu.
+ * Classement global (toutes compétences) ou par jeu : une ligne par joueur, son meilleur score.
  * @param {string|null} gameId - null = classement global
  * @param {number} limit
  */
 export async function getLeaderboard(gameId = null, limit = 50) {
   if (gameId) {
     const { data } = await supabase
-      .from('game_scores')
-      .select('score, played_at, profiles(username)')
+      .from('best_scores')
+      .select('score, played_at, username')
       .eq('game_id', gameId)
       .order('score', { ascending: false })
       .limit(limit);
-    return data ?? [];
+    return (data ?? []).map(({ username, ...row }) => ({ ...row, profiles: { username } }));
   } else {
     const { data } = await supabase
       .from('user_totals')
@@ -168,7 +170,7 @@ export async function loadUserGameData(gameId) {
 export async function getUserCompetencies(userId) {
   const { data } = await supabase
     .from('competency_scores')
-    .select('annee, chapitre, competence, points')
+    .select('game_id, annee, chapitre, competence, points')
     .eq('user_id', userId);
   return data ?? [];
 }

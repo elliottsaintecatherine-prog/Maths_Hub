@@ -13,9 +13,9 @@ const relief = [
 
 /**
  * O2_requis = (prof_max / v_descente + t_recolte + prof_max / v_remontee_chargee) * conso_pression
- *           = (1950 x 1,31 / 224 + 24 + 1950 x 1,31 / 147,8) x 1,10
- *           = (11,4 + 24 + 17,3) x 1,10 = 58 s
- * O2 recommandé : 78 s (bouteille 1, palmes 1). Ratio 0,74 < 0,75.
+ *           = (1950 x 1,31 / 224 + 6 + 1950 x 1,31 / 147,8) x 1,10
+ *           = (11,4 + 6 + 17,3) x 1,10 = 38,2 s
+ * Disponible : 30 s (bouteille 1, palmes 1) + 21,5 s (moitié des poches d'air) = 51,5 s. Ratio 0,74 < 0,75.
  */
 export const kelp = chartLevel({
   id: 'kelp', index: 1,

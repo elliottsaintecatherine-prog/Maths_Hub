@@ -11,12 +11,12 @@
 <style>
 :root {
   --bg:#111214; --bg-card:#18191f; --border:#1e2026; --border-2:#2a2d35;
-  --text:#e8e8e8; --text-muted:#44484f; --text-sub:#555b66;
+  --text:#e8e8e8; --text-muted:#8a909c; --text-sub:#9aa0ac;
   --accent:#6366f1; --accent2:#8b5cf6;
 }
 [data-theme="light"] {
   --bg:#f4f4f6; --bg-card:#fff; --border:#e4e4e8; --border-2:#d0d0d8;
-  --text:#111; --text-muted:#bbb; --text-sub:#aaa;
+  --text:#111; --text-muted:#6b7280; --text-sub:#5b616c;
 }
 *,*::before,*::after { box-sizing:border-box; margin:0; padding:0; }
 body { font-family:'Inter',system-ui,sans-serif; background:var(--bg); color:var(--text); min-height:100vh; }
@@ -48,8 +48,13 @@ a { text-decoration:none; color:inherit; }
 .stat-lbl { font-size:10px; color:var(--text-muted); margin-top:2px; text-transform:uppercase; letter-spacing:.5px; }
 
 /* LEADERBOARD */
-.tabs { display:flex; gap:4px; margin-bottom:16px; background:var(--bg); border-radius:10px; padding:4px; }
-.tab { flex:1; padding:7px; border:none; border-radius:7px; background:transparent; font-family:inherit; font-size:11px; font-weight:600; color:var(--text-muted); cursor:pointer; transition:all .15s; }
+.tabs { display:flex; flex-wrap:wrap; gap:4px; margin-bottom:16px; background:var(--bg); border-radius:10px; padding:4px; }
+.tab { flex:1 1 auto; white-space:nowrap; padding:7px 9px; border:none; border-radius:7px; background:transparent; font-family:inherit; font-size:11px; font-weight:600; color:var(--text-muted); cursor:pointer; transition:all .15s; }
+/* Téléphone : l'araignée se réduit au lieu d'élargir la page */
+.page > * { min-width:0; }
+svg.radar { max-width:100%; height:auto; }
+.radar-detail { list-style:none; margin-top:14px; font-size:12px; color:var(--text-muted); line-height:1.7; }
+.radar-detail strong { color:var(--text); }
 .tab.active { background:var(--bg-card); color:var(--text); box-shadow:0 1px 4px rgba(0,0,0,.2); }
 .lb-row { display:flex; align-items:center; gap:10px; padding:9px 0; border-bottom:1px solid var(--border); }
 .lb-rank { width:24px; font-size:12px; font-weight:700; color:var(--text-muted); flex-shrink:0; text-align:center; }
@@ -106,11 +111,7 @@ svg.radar { overflow:visible; }
 
     <!-- Classement -->
     <div class="card">
-      <div class="tabs">
-        <button class="tab active" onclick="showLB('global')">Global</button>
-        <button class="tab" onclick="showLB('voleur')">Le Voleur</button>
-        <button class="tab" onclick="showLB('neural_knockout')">Neural KO</button>
-      </div>
+      <div class="tabs" id="lb-tabs"></div>
       <div id="lb-content"><div class="lb-empty">Chargement…</div></div>
     </div>
 
@@ -129,10 +130,13 @@ svg.radar { overflow:visible; }
       <svg class="radar" id="radar-svg" width="460" height="460" viewBox="0 0 460 460"></svg>
     </div>
     <div class="radar-hint" id="radar-hint">Clique sur un axe pour explorer ce niveau</div>
+    <ul class="radar-detail" id="radar-detail"></ul>
   </div>
 </div>
 
 <script type="module">
+import { ARBRE as TREE, JEUX_CLASSES, nomDuJeu, niveauAnnee, niveauChapitre, niveauCompetence } from './shared/competences.js';
+
 // Bootstrap résilient : si l'import échoue, on revient au hub plutôt
 // que de laisser un "Chargement…" permanent.
 let supabase, getCurrentUser, getLeaderboard, getUserCompetencies, getUserTotalScore;
@@ -149,38 +153,6 @@ try {
   location.href = 'index.html';
   throw e;
 }
-
-/* ══════════════════════════════════════════════════════════
-   ARBRE DES COMPÉTENCES
-   Points max = plafond pour normaliser à 0–100 %
-══════════════════════════════════════════════════════════ */
-const TREE = {
-  seconde: {
-    label: "Seconde", color: "#6366f1",
-    chapitres: {
-      fonctions: {
-        label: "Fonctions",
-        competences: {
-          calcul_image_lineaire:          { label: "Image linéaire",        maxPts: 500 },
-          calcul_image_quadratique:       { label: "Image quadratique",     maxPts: 300 },
-          calcul_antecedent:              { label: "Antécédent",            maxPts: 500 },
-          lecture_graphique_image:        { label: "Lecture — image",       maxPts: 300 },
-          lecture_graphique_antecedent:   { label: "Lecture — antécédent",  maxPts: 300 },
-          identification_courbe:          { label: "Identification courbe", maxPts: 400 },
-        }
-      },
-      calcul: {
-        label: "Calcul mental",
-        competences: {
-          calcul_mental:  { label: "Calcul rapide", maxPts: 1000 },
-          pourcentages:   { label: "Pourcentages",  maxPts: 300  },
-        }
-      }
-    }
-  },
-  premiere:  { label: "Première",  color: "#8b5cf6", chapitres: {} },
-  terminale: { label: "Terminale", color: "#a855f7", chapitres: {} }
-};
 
 /* ══════════════════════════════════════════════════════════
    ÉTAT DU DRILL-DOWN
@@ -231,14 +203,12 @@ async function init() {
   renderRadar();
 }
 
-const GAME_LABELS = { voleur: 'Le Voleur', neural_knockout: 'Neural KO' };
-
 async function loadGameStats() {
-  const games = ['voleur', 'neural_knockout'];
   let bestRank = null, bestRankGame = null;
   let bestScore = null, bestScoreGame = null;
 
-  for (const gid of games) {
+  // Tous les jeux en parallèle : les requêtes ne dépendent pas les unes des autres.
+  const results = await Promise.all(JEUX_CLASSES.map(async ({ id: gid }) => {
     // Meilleur score du joueur dans ce jeu
     const { data: scoreData } = await supabase
       .from('game_scores')
@@ -249,13 +219,7 @@ async function loadGameStats() {
       .limit(1);
 
     const best = scoreData?.[0]?.score ?? null;
-    if (best === null) continue;
-
-    // Meilleur score tous jeux
-    if (bestScore === null || best > bestScore) {
-      bestScore = best;
-      bestScoreGame = gid;
-    }
+    if (best === null) return null;
 
     // Classement dans ce jeu
     const { count } = await supabase
@@ -263,8 +227,17 @@ async function loadGameStats() {
       .select('*', { count: 'exact', head: true })
       .eq('game_id', gid)
       .gt('score', best);
-    const rank = (count ?? 0) + 1;
+    return { gid, best, rank: (count ?? 0) + 1 };
+  }));
 
+  for (const result of results) {
+    if (!result) continue;
+    const { gid, best, rank } = result;
+    // Meilleur score tous jeux
+    if (bestScore === null || best > bestScore) {
+      bestScore = best;
+      bestScoreGame = gid;
+    }
     // Meilleur classement (rang le plus bas = meilleur)
     if (bestRank === null || rank < bestRank) {
       bestRank = rank;
@@ -275,29 +248,39 @@ async function loadGameStats() {
   // Meilleur classement
   if (bestRank !== null) {
     document.getElementById('stat-best-rank-val').textContent  = `#${bestRank}`;
-    document.getElementById('stat-best-rank-game').textContent = GAME_LABELS[bestRankGame];
+    document.getElementById('stat-best-rank-game').textContent = nomDuJeu(bestRankGame);
   }
 
   // Meilleur score
   if (bestScore !== null) {
     document.getElementById('stat-best-score-val').textContent  = bestScore.toLocaleString('fr-FR');
-    document.getElementById('stat-best-score-game').textContent = GAME_LABELS[bestScoreGame];
+    document.getElementById('stat-best-score-game').textContent = nomDuJeu(bestScoreGame);
   }
 }
 
 /* ══════════════════════════════════════════════════════════
    CLASSEMENT
 ══════════════════════════════════════════════════════════ */
-const LB_TABS = document.querySelectorAll('.tab');
-window.showLB = async (gameId) => {
-  LB_TABS.forEach(t => t.classList.toggle('active', t.textContent.trim().toLowerCase().includes(
-    gameId === 'global' ? 'global' : gameId === 'voleur' ? 'voleur' : 'neural'
-  )));
+const LB_TABS = [{ id: 'global', label: 'Global' }, ...JEUX_CLASSES].map(({ id, label }) => {
+  const tab = document.createElement('button');
+  tab.className = 'tab';
+  tab.dataset.game = id;
+  tab.textContent = label;
+  tab.onclick = () => showLB(id);
+  document.getElementById('lb-tabs').append(tab);
+  return tab;
+});
+let lbDemande = null;
+async function showLB(gameId) {
+  lbDemande = gameId;
+  LB_TABS.forEach(t => t.classList.toggle('active', t.dataset.game === gameId));
 
   const container = document.getElementById('lb-content');
   container.innerHTML = '<div class="lb-empty">Chargement…</div>';
 
   const rows = await getLeaderboard(gameId === 'global' ? null : gameId, 20);
+
+  if (lbDemande !== gameId) return; // un autre onglet a été choisi entre-temps
 
   if (!rows.length) { container.innerHTML = '<div class="lb-empty">Aucun score encore.</div>'; return; }
 
@@ -322,67 +305,44 @@ window.showLB = async (gameId) => {
       <div class="lb-score">${score.toLocaleString('fr-FR')}</div>
     </div>`;
   }).join('');
-};
+}
 
 /* ══════════════════════════════════════════════════════════
    RADAR SVG — LOGIQUE
 ══════════════════════════════════════════════════════════ */
-function aggregateScores() {
-  // Retourne { annee: { chapitre: { competence: totalPts } } }
-  const agg = {};
-  for (const row of userComps) {
-    if (!agg[row.annee]) agg[row.annee] = {};
-    if (!agg[row.annee][row.chapitre]) agg[row.annee][row.chapitre] = {};
-    const key = row.competence;
-    agg[row.annee][row.chapitre][key] = (agg[row.annee][row.chapitre][key] ?? 0) + row.points;
+function getRadarData() {
+  if (drillPath.length === 0) {
+    // Niveau 0 — un axe par année
+    return Object.entries(TREE).map(([key, yr]) => ({
+      key, label: yr.label, value: Math.round(niveauAnnee(userComps, key)), color: yr.color,
+      drillable: Object.keys(yr.chapitres).length > 0
+    }));
   }
-  return agg;
+  const [annee, chapitre] = drillPath;
+  const yr = TREE[annee];
+  if (!chapitre) {
+    // Niveau 1 — chapitres d'une année
+    return Object.entries(yr.chapitres).map(([key, chap]) => ({
+      key, label: chap.label, value: Math.round(niveauChapitre(userComps, annee, key)), color: yr.color, drillable: true
+    }));
+  }
+  // Niveau 2 — compétences d'un chapitre, avec les jeux qui les travaillent
+  return Object.entries(yr.chapitres[chapitre].competences).map(([key, def]) => {
+    const { valeur, jeux } = niveauCompetence(userComps, annee, chapitre, key);
+    return { key, label: def.label, value: Math.round(valeur), color: yr.color, drillable: false, jeux };
+  });
 }
 
-function getRadarData() {
-  const agg = aggregateScores();
-
-  if (drillPath.length === 0) {
-    // Niveau 0 — une barre par année
-    return Object.entries(TREE).map(([key, yr]) => {
-      const chapitres = Object.entries(yr.chapitres);
-      if (!chapitres.length) return { key, label: yr.label, value: 0, color: yr.color, drillable: false };
-      let total = 0, maxTotal = 0;
-      for (const [ck, chap] of chapitres) {
-        for (const [comp, def] of Object.entries(chap.competences)) {
-          total    += agg[key]?.[ck]?.[comp] ?? 0;
-          maxTotal += def.maxPts;
-        }
-      }
-      return { key, label: yr.label, value: maxTotal ? Math.min(100, Math.round(total / maxTotal * 100)) : 0, color: yr.color, drillable: !!chapitres.length };
-    });
-  }
-
-  if (drillPath.length === 1) {
-    // Niveau 1 — chapitres d'une année
-    const [annee] = drillPath;
-    const yr = TREE[annee];
-    return Object.entries(yr.chapitres).map(([ck, chap]) => {
-      let total = 0, maxTotal = 0;
-      for (const [comp, def] of Object.entries(chap.competences)) {
-        total    += agg[annee]?.[ck]?.[comp] ?? 0;
-        maxTotal += def.maxPts;
-      }
-      return { key: ck, label: chap.label, value: maxTotal ? Math.min(100, Math.round(total / maxTotal * 100)) : 0, color: yr.color, drillable: true };
-    });
-  }
-
-  if (drillPath.length === 2) {
-    // Niveau 2 — compétences d'un chapitre
-    const [annee, chapitre] = drillPath;
-    const yr   = TREE[annee];
-    const chap = yr.chapitres[chapitre];
-    return Object.entries(chap.competences).map(([comp, def]) => {
-      const pts = agg[annee]?.[chapitre]?.[comp] ?? 0;
-      return { key: comp, label: def.label, value: Math.min(100, Math.round(pts / def.maxPts * 100)), color: yr.color, drillable: false };
-    });
-  }
-  return [];
+/** Sous l'araignée : d'où vient chaque pourcentage. */
+function renderDetail(data) {
+  document.getElementById('radar-detail').replaceChildren(...data.filter(d => d.jeux?.length).map(d => {
+    const li = document.createElement('li');
+    const nom = document.createElement('strong');
+    nom.textContent = `${d.label} : ${d.value} %`;
+    const jeux = d.jeux.map(j => `${nomDuJeu(j.id)} ${Math.round(j.valeur)} %`).join(', ');
+    li.append(nom, d.jeux.length > 1 ? ` (moyenne : ${jeux})` : ` (${jeux})`);
+    return li;
+  }));
 }
 
 function renderRadar() {
@@ -390,6 +350,7 @@ function renderRadar() {
   const svg    = document.getElementById('radar-svg');
   const W = 460, CX = W/2, CY = W/2, R = 170;
   const n = data.length;
+  renderDetail(data);
 
   // Breadcrumb + titre
   const titles = ['Lycée', ...(drillPath.map(k => {
@@ -463,10 +424,14 @@ function renderRadar() {
 window._drill = (key) => {
   if (drillPath.length >= 2) return;
   drillPath.push(key);
+  // Un seul chapitre : l'écran intermédiaire n'aurait qu'un axe, on va droit aux compétences.
+  const chapitres = Object.keys(TREE[key]?.chapitres ?? {});
+  if (drillPath.length === 1 && chapitres.length === 1) drillPath.push(chapitres[0]);
   renderRadar();
 };
 window.drillUp = () => {
   drillPath.pop();
+  if (drillPath.length === 1 && Object.keys(TREE[drillPath[0]].chapitres).length === 1) drillPath.pop();
   renderRadar();
 };
 window._bcNav = (pathArr) => {

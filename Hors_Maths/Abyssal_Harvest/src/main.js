@@ -11,6 +11,7 @@ import { createSprites } from './render/sprites.js';
 import { createAudio } from './audio/synth.js';
 import { createStorage } from './meta/storage.js';
 import { createProgression } from './meta/progression.js';
+import { createHub } from './meta/hub.js';
 import { createLeaderboard } from './meta/leaderboard.js';
 import { createHud } from './ui/hud.js';
 import { createMenus } from './ui/menus.js';
@@ -31,6 +32,7 @@ const audio = createAudio({ bus, getSettings });
 const leaderboard = createLeaderboard({
   url: LEADERBOARD_URL, version: GAME_VERSION, progression, timeoutMs: LEADERBOARD_TIMEOUT_MS
 });
+const hub = createHub({ getPseudo: () => progression.save.pseudo });
 const hud = createHud({ root: $('hud'), toastRoot: $('toasts'), bus, sprites, getSettings });
 
 /** @type {'title'|'dive'|'paused'|'ending'} 'title' couvre tous les menus hors plongée. */
@@ -45,7 +47,7 @@ let touchUsed = matchMedia('(pointer: coarse)').matches;
 const END_DELAY = { banked: 0.9, drowned: 1.7, killed: 1.7 };
 
 const menus = createMenus({
-  root: $('menus'), bus, progression, sprites,
+  root: $('menus'), bus, progression, sprites, hub,
   actions: {
     startDive,
     resume: resumeDive,
@@ -203,8 +205,9 @@ function finishDive() {
   const { result } = dive;
   const applied = progression.applyResult(result);
   leaderboard.submitIfNeeded();
+  const ranked = hub.submit(result, { capacity: dive.stats.capacity, depth: dive.level.world.depth });
   leaveDive('menu');
-  menus.show('summary', { result, applied });
+  menus.show('summary', { result, applied, ranked });
 }
 
 function leaveDive(scene) {

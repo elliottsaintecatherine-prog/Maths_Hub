@@ -67,10 +67,13 @@ export function createProgression({ storage, bus })
 //     reset() }
 // meta/leaderboard.js
 export function createLeaderboard({ url, version, progression, fetchImpl, timeoutMs }) // { enabled, submitIfNeeded():Promise<boolean> }
+// meta/hub.js : classement et compétences du Maths Hub (modules du hub chargés à la demande)
+export function createHub({ getPseudo, enabled, load }) // { enabled, submit(result, {capacity, depth}):Promise<état>, board('local'|'global'):Promise<{user, rows}|null> }
+export function skillsOf(result, { capacity, depth })   // compétences de la plongée, 0 à 100 points chacune
 // ui/hud.js
 export function createHud({ root, toastRoot, bus, sprites, getSettings }) // { show(), hide(), update(snapshot:HudSnapshot), destroy() } ; gère aussi les toasts de succès
 // ui/menus.js
-export function createMenus({ root, bus, progression, sprites, actions })
+export function createMenus({ root, bus, progression, sprites, hub, actions })
 // → { show(name, params?), hide(), current, back():boolean, destroy() }
 //   name : 'title' | 'levels' | 'shop' | 'codex' | 'settings' | 'pause' | 'summary' (params = { result, applied })
 //   actions (fournies par main.js) : startDive(levelId), resume(), restart(), abandon(), quitToTitle()

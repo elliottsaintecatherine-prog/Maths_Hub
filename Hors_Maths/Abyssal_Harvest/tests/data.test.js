@@ -263,7 +263,7 @@ for (const level of LEVELS) {
     const measured = Math.max(...routes.get(level.id).map((loot) => loot.path)) / world.depth;
     const { detour, harvest } = ROUTES[level.id];
     assert.ok(detour >= measured - 0.005, `détour mesuré ${measured.toFixed(3)}, déclaré ${detour}`);
-    assert.ok(harvest >= 20 && harvest <= 40);
+    assert.ok(harvest >= 5 && harvest <= 10);
     const { required, available, ratio } = checkO2Budget(level);
     assert.ok(ratio > 0.5 && ratio < 0.75, `ratio ${ratio.toFixed(3)}`);
     assert.equal(ratio, required / available);
@@ -271,34 +271,47 @@ for (const level of LEVELS) {
     assert.ok(source.includes(`Ratio ${ratio.toFixed(2).replace('.', ',')} < 0,75`), 'commentaire chiffré à jour');
   });
 
-  test(`${level.id} : jamais de blocage, même sans aucune amélioration`, () => {
-    const base = computeStats({});
-    const easy = routes.get(level.id).filter((loot) => roundTrip(level, base, loot.path, 5) < base.o2Max * 0.75);
-    assert.ok(easy.length >= 5, `${easy.length} prises accessibles`);
+  // Le lagon reste ouvert à tout moment : il suffit qu'il soit rentable sans rien pour ne jamais bloquer.
+  test(`${level.id} : assez de prises d'une seule bouffée, poches d'air non comptées`, () => {
+    const stats = computeStats(level.recommended);
+    const easy = routes.get(level.id).filter((loot) => roundTrip(level, stats, loot.path, 3) < stats.o2Max * 0.85);
+    assert.ok(easy.length >= 8, `${easy.length} prises accessibles`);
   });
 }
 
 /* ------------------------------------------------------------------ Économie */
 
+/** Remontées pour respirer dans une même plongée : à 20 s d'air, c'est le rythme normal du jeu. */
+const BREATHS = 4;
+
 /**
- * Plongée simulée : pour chaque rayon d'action possible, on remplit le filet au meilleur rapport or / poids tant que
- * l'air suffit, puis on applique le combo. `skill` = part de cet optimum réellement obtenue.
+ * Plongée simulée : pour chaque rayon d'action possible, plusieurs allers-retours remplissent le filet au meilleur
+ * rapport or / poids tant que l'air suffit, la moitié des poches d'air du lieu servant une fois. Puis on applique le
+ * combo. `skill` = part de cet optimum réellement obtenue.
  */
 function simulateDive(level, stats, skill) {
-  const loot = routes.get(level.id).flatMap(({ items, path }) => items.map((id) => ({ ...ITEMS[id], path })));
+  const loot = routes.get(level.id).flatMap(({ items, path }) => items.map((id) => ({ ...ITEMS[id], path })))
+    .sort((a, b) => b.value / b.weight - a.value / a.weight);
+  const pockets = level.airPockets.reduce((sum, a) => sum + a.air, 0) / 2;
+  const cost = 2.4 + 180 / stats.speed;
   let best = 0;
   for (const limit of new Set(loot.map((l) => l.path))) {
-    let time = roundTrip(level, stats, limit);
+    const near = loot.filter((l) => l.path <= limit);
+    const trip = roundTrip(level, stats, limit);
     let weight = 0;
     const net = [];
-    for (const item of loot.filter((l) => l.path <= limit).sort((a, b) => b.value / b.weight - a.value / a.weight)) {
-      const cost = 2.4 + 180 / stats.speed;
-      if (weight + item.weight > stats.capacity || time + cost > stats.o2Max * 0.85) continue;
-      weight += item.weight;
-      time += cost;
-      net.push(item.value);
+    for (let breath = 0; breath < BREATHS; breath++) {
+      let time = trip;
+      const air = stats.o2Max * 0.85 + (breath === 0 ? pockets : 0);
+      while (near.length && time + cost <= air) {
+        const next = near.findIndex((item) => weight + item.weight <= stats.capacity);
+        if (next < 0) break;
+        const [item] = near.splice(next, 1);
+        weight += item.weight;
+        time += cost;
+        net.push(item.value);
+      }
     }
-    if (time > stats.o2Max * 0.85) continue;
     const gold = net.sort((a, b) => a - b).reduce((sum, value, i) => sum + value * Math.min(5, 1 + Math.floor((i + 1) / 3)), 0);
     best = Math.max(best, gold);
   }

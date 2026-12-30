@@ -41,8 +41,9 @@ export function titleScreen({ progression, go }) {
     el('nav', { class: 'sounding', 'aria-label': 'Menu principal' },
       el('ul', {}, el('li', {}, dive), entry('Boutique', 'shop'), entry('Musée', 'codex'), entry('Réglages', 'settings'),
         el('li', {}, el('a', { class: 'btn btn--paper btn--hub', href: HUB_URL, dataset: { sound: 'back' } }, el('span', { text: 'Maths Hub' }))))),
-    !progression.saved ? saveWarning() : stats.dives > 0 && el('p', { class: 'title__record' },
+    !progression.saved ? saveWarning() : stats.dives > 0 && el('button', { type: 'button', class: 'title__record', 'aria-describedby': 'record-hint', on: { click: () => go('codex', { tab: 'ranking' }) } },
       el('span', { text: 'Record' }), el('strong', { text: number(record.best) }),
-      el('span', { text: 'Étoiles' }), el('strong', { text: `${starCount}/15` })));
+      el('span', { text: 'Étoiles' }), el('strong', { text: `${starCount}/15` }),
+      el('span', { class: 'sr', id: 'record-hint', text: 'Voir le classement' })));
   return { node, focus: dive };
 }

@@ -4,6 +4,7 @@ import { UI } from '../../render/theme.js';
 import { ACHIEVEMENTS } from '../../data/achievements.js';
 import { ITEMS, ITEM_ORDER } from '../../data/items.js';
 import { LEVELS } from '../../data/levels.js';
+import { rankingPanel } from './ranking.js';
 import { duration, el, icon, number, panel, plural } from '../dom.js';
 
 const GROUPS = [
@@ -79,13 +80,14 @@ function logbook({ progression }) {
 }
 
 export function codexScreen(kit) {
-  const { progression, back, from, memory } = kit;
+  const { progression, back, from, memory, params } = kit;
   const found = ITEM_ORDER.filter((id) => progression.save.collection[id]).length;
   const won = Object.keys(progression.save.achievements).length;
   const TABS = [
     { id: 'collection', label: `Collection ${found}/${ITEM_ORDER.length}`, build: collection },
     { id: 'trophies', label: `Succès ${won}/${ACHIEVEMENTS.length}`, build: trophies },
-    { id: 'logbook', label: 'Carnet', build: logbook }
+    { id: 'logbook', label: 'Carnet', build: logbook },
+    { id: 'ranking', label: 'Classement', build: rankingPanel }
   ];
   const body = el('div', { class: 'tabpanel', role: 'tabpanel', id: 'codex-panel' });
   const tabs = TABS.map((tab) => {
@@ -100,7 +102,7 @@ export function codexScreen(kit) {
     body.replaceChildren(TABS.find((tab) => tab.id === id).build(kit));
     body.scrollTop = 0;
   }
-  const current = memory.codexTab ?? 'collection';
+  const current = params.tab ?? memory.codexTab ?? 'collection';
   open(current);
   return {
     node: el('div', {}, panel({ title: 'Musée', onBack: back, className: 'panel--wide panel--codex',

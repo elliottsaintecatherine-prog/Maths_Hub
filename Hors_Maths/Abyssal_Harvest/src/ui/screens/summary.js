@@ -36,7 +36,7 @@ export function tallyAnswers(answers, grade) {
 export const scoreLine = (right, total) => `${right} juste${right > 1 ? 's' : ''} sur ${total}`;
 
 export function encouragement({ right, total, review }) {
-  if (!total) return 'Aucun coffre tenté. Ils s’ouvrent avec un peu de calcul, et ce sont eux qui paient le mieux.';
+  if (!total) return 'Aucun coffre tenté. Ils s’ouvrent avec un peu de calcul, et ce sont eux qui ouvrent les lieux suivants.';
   if (right === total) return total === 1 ? 'Un exercice, un juste. Continue comme ça.' : 'Sans faute ! Un lieu plus profond te donnera du fil à retordre.';
   const again = `À revoir : ${review.name[0].toLowerCase()}${review.name.slice(1)}.`;
   if (right / total >= 0.6) return `Du solide. ${again}`;
@@ -159,7 +159,9 @@ export function summaryScreen({ params, progression, sprites, actions, go, calm,
 
   /** Sur petit écran, la page finit sur le score plutôt que sur sa dernière ligne. */
   function showTotal() {
-    totals.querySelector('.is-total')?.scrollIntoView({ block: 'center' });
+    // Les exercices d'abord, le score juste en dessous.
+    if (exam && result.answers?.length) exam.scrollIntoView({ block: 'start' });
+    else totals.querySelector('.is-total')?.scrollIntoView({ block: 'center' });
   }
   function finish() {
     if (!pending.length) return;

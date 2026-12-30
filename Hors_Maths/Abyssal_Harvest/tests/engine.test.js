@@ -30,11 +30,11 @@ function basin(patch = {}) {
   };
 }
 
-function setup({ level = basin(), stats = {}, gear = 'harpoon', seed = 7, at } = {}) {
+function setup({ level = basin(), stats = {}, gear = 'harpoon', seed = 7, grade = '6e', at } = {}) {
   const bus = createEventBus();
   const log = [];
   for (const type of Object.values(EVENTS)) bus.on(type, (payload) => log.push({ type, ...payload }));
-  const dive = createDive({ level, stats: { ...BASE_STATS, ...stats }, gear, bus, view: VIEW, seed });
+  const dive = createDive({ level, stats: { ...BASE_STATS, ...stats }, gear, bus, view: VIEW, seed, grade });
   if (at) teleport(dive, at[0], at[1]);
   const run = (seconds, input = IDLE, each) => {
     for (let i = 0; i < Math.round(seconds / DT) && !dive.over; i++) {
@@ -520,7 +520,15 @@ test('exercices : la classe et le biome multiplient les perles, pas le score', (
     stepDive(dive, IDLE, DT);
     return dive.player.net[0];
   };
-  assert.deepEqual([haul('6e', 0).gain, haul('3e', 4).gain], [52, Math.round(52 * 1.3 * 1.7)]);
+  // Une perle libre ne dépend pas de la classe : seul le butin des coffres se gagne en calculant.
+  assert.deepEqual([haul('6e', 0).gain, haul('3e', 4).gain], [52, Math.round(52 * 1.7)]);
+  const chest = { x: 2000, y: 1000, hold: 0.1, loot: ['pearl_gold'] };
+  const s = setup({ level: { ...basin({ chests: [chest], solids: [box(1500, 1000, 1000, 200)] }), index: 0 }, at: [2000, 940], grade: '3e' });
+  s.run(0.3, press({ actionHeld: true }));
+  answerChallenge(s.dive, true, 'thales');
+  nextChallenge(s.dive);
+  s.run(3, IDLE, () => { const [l] = s.dive.loot; if (l && l.delay <= 0) teleport(s.dive, l.x, l.y - 10); });
+  assert.deepEqual(s.dive.player.net.map((i) => i.gain), [Math.round(52 * 1.3)]);
   assert.equal(haul('6e', 0).points, haul('3e', 4).points);
 });
 

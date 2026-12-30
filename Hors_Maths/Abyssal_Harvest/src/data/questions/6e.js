@@ -67,7 +67,7 @@ export const SIXIEME = {
         const mot = plusGrande ? 'petit' : 'grand';
         const why = (x) => {
           const d = premierEcart(x, good);
-          return `Compare chiffre par chiffre : ${d.a} ${d.rang}, c'est plus ${mot} que ${d.b}. Le nombre de chiffres après la virgule ne compte pas.`;
+          return `Compare chiffre par chiffre : ${d.a} ${d.a < 2 ? d.rang.slice(0, -1) : d.rang}, c'est plus ${mot} que ${d.b}. Le nombre de chiffres après la virgule ne compte pas.`;
         };
         const d = premierEcart(good, others[0]);
         return {

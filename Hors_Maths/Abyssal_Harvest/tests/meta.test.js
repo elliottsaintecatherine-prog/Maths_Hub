@@ -143,7 +143,7 @@ test('sauvegarde hostile : types, bornes, clés inconnues, prototype', () => {
   assert.ok([...save.pseudo].length <= 16 && !/[\p{C}]/u.test(save.pseudo));
   assert.deepEqual(save.upgrades, { oxygen: 5, fins: 0, lamp: 2, suit: 0, gear: 0, net: 0 });
   assert.deepEqual(save.collection, { pearl_white: 3 });
-  assert.deepEqual(save.levels.lagon, { banked: 1e9, best: 0, stars: [], dives: 2 });
+  assert.deepEqual(save.levels.lagon, { banked: 1e9, right: 0, best: 0, stars: [], dives: 2 });
   assert.deepEqual(Object.keys(save.levels), LEVELS.map((l) => l.id));
   assert.deepEqual(save.achievements, {});
   assert.equal(save.stats.dives, 0);
@@ -252,7 +252,7 @@ test('les étoiles se cumulent d’une plongée à l’autre', () => {
   for (const star of [relic, score]) if (star) assert.ok(progression.save.levels[level.id].stars.includes(star.id));
 });
 
-test('déblocage des biomes par l’or déposé', () => {
+test('déblocage des biomes par les perles déposées', () => {
   const { progression } = setup();
   assert.equal(progression.isUnlocked(LEVELS[0].id), true);
   assert.equal(progression.isUnlocked('atlantis'), false);
@@ -261,6 +261,7 @@ test('déblocage des biomes par l’or déposé', () => {
     const { need } = progression.unlockProgress(level.id);
     assert.equal(need, level.unlock.banked);
     const half = Math.ceil(need / 2);
+    progression.save.levels[level.unlock.level].right = level.unlock.right;
     const bank = (gold) => progression.applyResult(dive({ levelId: level.unlock.level, items: [item('pearl_white', gold)] }));
     assert.deepEqual(bank(half).unlocked, []);
     assert.equal(progression.unlockProgress(level.id).have, half);
@@ -541,4 +542,18 @@ test('classe et entraînement : la classe est gardée, l’entraînement ne chan
   progression.applyResult(dive({ answers: [{ theme: 'thales', correct: true }, { theme: 'thales', correct: false }] }));
   assert.deepEqual([progression.save.stats.right, progression.save.stats.wrong], [1, 1]);
   assert.equal(progression.balance, progression.save.gold);
+});
+
+test('déblocage : perles et exercices réussis, sans refermer un lieu déjà visité', () => {
+  const { progression } = setup();
+  progression.save.levels.lagon.banked = 9999;
+  assert.equal(progression.isUnlocked('kelp'), false, 'les perles ne suffisent pas');
+  const right = Array.from({ length: 3 }, () => ({ theme: 'angles', correct: true }));
+  // Une plongée perdue compte aussi : l'élève a bien répondu.
+  progression.applyResult(dive({ outcome: 'drowned', items: [], answers: right }));
+  assert.deepEqual(progression.unlockProgress('kelp'), { have: 450, need: 450, right: 3, rightNeed: 3 });
+  assert.equal(progression.isUnlocked('kelp'), true);
+  const old = setup().progression;
+  old.save.levels.kelp.dives = 2;
+  assert.equal(old.isUnlocked('kelp'), true);
 });

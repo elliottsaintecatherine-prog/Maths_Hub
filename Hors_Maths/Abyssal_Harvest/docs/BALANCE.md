@@ -8,36 +8,46 @@ Modèle statistique : voir les hypothèses en tête du script.
 | Classe | Élève à 60 % | Élève à 80 % | Élève à 95 % |
 |---|---|---|---|
 | 6e | 1.31 (97 % en 2 plongées) | 1.18 (98 % en 2 plongées) | 1.09 (99 % en 2 plongées) |
-| 5e | 1.26 (97 % en 2 plongées) | 1.16 (99 % en 2 plongées) | 1.09 (99 % en 2 plongées) |
-| 4e | 1.22 (98 % en 2 plongées) | 1.13 (99 % en 2 plongées) | 1.08 (99 % en 2 plongées) |
-| 3e | 1.19 (98 % en 2 plongées) | 1.11 (99 % en 2 plongées) | 1.08 (99 % en 2 plongées) |
+| 5e | 1.32 (97 % en 2 plongées) | 1.18 (98 % en 2 plongées) | 1.10 (99 % en 2 plongées) |
+| 4e | 1.32 (97 % en 2 plongées) | 1.18 (98 % en 2 plongées) | 1.10 (99 % en 2 plongées) |
+| 3e | 1.31 (97 % en 2 plongées) | 1.18 (99 % en 2 plongées) | 1.10 (99 % en 2 plongées) |
 
 ## 2. Perles par heure, et écart entre 95 % et 60 % : OK
 
 | Biome | Classe | 60 % | 80 % | 95 % | Écart |
 |---|---|---|---|---|---|
 | lagon | 6e | 4034 | 4733 | 5227 | +30 % |
-| lagon | 5e | 4441 | 5119 | 5713 | +29 % |
-| lagon | 4e | 4834 | 5624 | 6261 | +30 % |
-| lagon | 3e | 5205 | 6075 | 6777 | +30 % |
+| lagon | 5e | 4208 | 4884 | 5474 | +30 % |
+| lagon | 4e | 4352 | 5135 | 5762 | +32 % |
+| lagon | 3e | 4505 | 5362 | 6045 | +34 % |
 | kelp | 6e | 5358 | 5956 | 6594 | +23 % |
-| kelp | 5e | 5800 | 6506 | 7218 | +24 % |
-| kelp | 4e | 6301 | 7086 | 7942 | +26 % |
-| kelp | 3e | 6817 | 7689 | 8612 | +26 % |
+| kelp | 5e | 5418 | 6139 | 6863 | +27 % |
+| kelp | 4e | 5489 | 6302 | 7169 | +31 % |
+| kelp | 3e | 5597 | 6510 | 7453 | +33 % |
 | epaves | 6e | 7262 | 8198 | 9578 | +32 % |
-| epaves | 5e | 8083 | 9011 | 10504 | +30 % |
-| epaves | 4e | 8741 | 9833 | 11405 | +30 % |
-| epaves | 3e | 9517 | 10774 | 12437 | +31 % |
-| fosse | 6e | 10376 | 11657 | 13813 | +33 % |
-| fosse | 5e | 11385 | 12703 | 15369 | +35 % |
-| fosse | 4e | 12344 | 13964 | 16720 | +35 % |
-| fosse | 3e | 13483 | 14936 | 18038 | +34 % |
-| faille | 6e | 17890 | 18561 | 21306 | +19 % |
-| faille | 5e | 19753 | 20520 | 23556 | +19 % |
-| faille | 4e | 21500 | 22355 | 25556 | +19 % |
-| faille | 3e | 23143 | 24105 | 27969 | +21 % |
+| epaves | 5e | 7493 | 8512 | 10080 | +35 % |
+| epaves | 4e | 7573 | 8843 | 10579 | +40 % |
+| epaves | 3e | 7743 | 9254 | 11163 | +44 % |
+| fosse | 6e | 10332 | 11545 | 13667 | +32 % |
+| fosse | 5e | 10476 | 11889 | 14636 | +40 % |
+| fosse | 4e | 10571 | 12430 | 15397 | +46 % |
+| fosse | 3e | 10806 | 12722 | 16153 | +49 % |
+| faille | 6e | 17859 | 18465 | 21165 | +19 % |
+| faille | 5e | 18108 | 19195 | 22527 | +24 % |
+| faille | 4e | 18246 | 19792 | 23642 | +30 % |
+| faille | 3e | 18329 | 20343 | 25157 | +37 % |
 
-Pour tout débloquer et tout acheter, en 5e : 29 plongées à 60 %, 27 plongées à 80 %, 25 plongées à 95 %.
+Perles par plongée, en 5e, selon qu'on ouvre ou non les coffres :
+
+| Biome | Sans coffre | 60 % | 80 % | 95 % |
+|---|---|---|---|---|
+| lagon | 134 | 161 | 182 | 200 |
+| kelp | 333 | 318 | 356 | 390 |
+| epaves | 645 | 627 | 701 | 772 |
+| fosse | 1178 | 1135 | 1304 | 1460 |
+| faille | 2343 | 2298 | 2593 | 2919 |
+
+Pour tout débloquer et tout acheter, en 5e : 30 plongées à 60 %, 28 plongées à 80 %, 26 plongées à 95 %.
 
 ## 3. Taux de ruine (plongée sans aucun butin)
 
@@ -53,11 +63,11 @@ Pour tout débloquer et tout acheter, en 5e : 29 plongées à 60 %, 27 plongées
 
 | Biome | Exercices (s d’air) | Requis (s) | Disponible (s) | Ratio |
 |---|---|---|---|---|
-| lagon | 3.0 | 27.7 | 37.5 | 0.74 |
-| kelp | 5.4 | 40.3 | 54.0 | < 0.75 |
-| epaves | 7.2 | 54.5 | 73.0 | < 0.75 |
-| fosse | 8.4 | 69.3 | 93.0 | < 0.75 |
-| faille | 9.0 | 86.9 | 116.5 | < 0.75 |
+| lagon | 3.0 | 27.7 | 37.5 | 0.739 |
+| kelp | 5.4 | 40.3 | 54.0 | 0.745 |
+| epaves | 7.2 | 54.5 | 73.0 | 0.746 |
+| fosse | 8.4 | 69.3 | 93.0 | 0.745 |
+| faille | 9.0 | 86.9 | 116.5 | 0.746 |
 
 ## 5. Matrice de couverture : OK
 

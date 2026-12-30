@@ -44,7 +44,7 @@ const LIST = [
     description: 'Réglé sur une étoile qui ne figure dans aucun catalogue.'
   }),
   item({
-    id: 'treasure_crown', name: 'Couronne engloutie', rarity: 'treasure', value: 390, weight: 4,
+    id: 'treasure_crown', name: 'Couronne engloutie', rarity: 'treasure', value: 350, weight: 4,
     tint: '#eab23a',
     description: 'Trop petite pour un roi. Les balanes ont pris la place des pierres.'
   }),

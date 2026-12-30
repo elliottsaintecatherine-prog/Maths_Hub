@@ -2,6 +2,7 @@
  * Monnaie unique du jeu : la perle. Tout montant gagné, dépensé ou affiché passe par ce module.
  *
  * récompense = base_butin × M_niveau × M_biome × M_combo, plafonnée par MAX_MULTIPLIER (environ 3,3).
+ * M_niveau récompense le travail : il ne s'applique qu'au butin des coffres, pas aux perles ramassées en nageant.
  * Le combo ×1 à ×5 du score de classement n'a aucun effet ici : voir scoreMultiplier().
  */
 export const CURRENCY_ID = 'perle';   // identifiant stable, réutilisable par les autres jeux
@@ -23,10 +24,10 @@ export const MAX_MULTIPLIER = M_GRADE['3e'] * M_BIOME[4] * moneyCombo(Infinity);
 /**
  * Perles rapportées par un objet.
  * @param {number} base         valeur de l'objet
- * @param {{grade:string, delta:number, combo:number}} context
+ * @param {{grade:string|null, delta:number, combo:number}} context  grade null : butin libre, sans exercice
  */
 export function reward(base, { grade, delta, combo }) {
-  const factor = M_GRADE[grade] * M_BIOME[delta - 1] * moneyCombo(combo);
+  const factor = (grade === null ? 1 : M_GRADE[grade]) * M_BIOME[delta - 1] * moneyCombo(combo);
   return Math.round(base * Math.min(MAX_MULTIPLIER, factor));
 }
 

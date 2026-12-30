@@ -107,7 +107,7 @@ function makeChest(at, x, y, hold, contents, golden, ttl) {
 function makeLoot(dive, itemId, x, y, extra) {
   return dive.sim.at('loot', x, y, LOOT.r, {
     itemId, rarity: getItem(itemId).rarity, vx: 0, vy: 0, age: 0, settle: false,
-    floats: false, delay: 0, kept: null, pulled: false, ...extra
+    floats: false, delay: 0, kept: null, earned: false, pulled: false, ...extra
   });
 }
 
@@ -393,14 +393,15 @@ function stepContacts(dive, dt) {
 
 /* ------------------------------------------------------------------ Butin */
 
-/** Gain et points au combo courant, avant que cette prise ne compte. `kept` : objet largué puis repris. */
-function collect(dive, itemId, x, y, { kept = null, weight, value } = {}) {
+/** Gain et points au combo courant, avant que cette prise ne compte. `kept` : objet largué puis repris ;
+ * `earned` : sorti d'un coffre, donc gagné par des exercices, ce que la classe récompense. */
+function collect(dive, itemId, x, y, { kept = null, earned = false, weight, value } = {}) {
   const item = getItem(itemId);
   const { player, combo, bus } = dive;
   const base = value ?? item.value;
   const carried = {
     itemId, value: base, weight: weight ?? item.weight,
-    gain: kept?.gain ?? reward(base, { grade: dive.grade, delta: dive.delta, combo: combo.count }),
+    gain: kept?.gain ?? reward(base, { grade: earned ? dive.grade : null, delta: dive.delta, combo: combo.count }),
     points: kept?.points ?? base * combo.multiplier
   };
   player.net.push(carried);
@@ -444,7 +445,7 @@ function stepLoot(dive, dt) {
 
 function takeLoot(dive, loot) {
   loot.dead = true;
-  const item = collect(dive, loot.itemId, loot.x, loot.y, { kept: loot.kept });
+  const item = collect(dive, loot.itemId, loot.x, loot.y, { kept: loot.kept, earned: loot.earned });
   if (item.rarity === 'relic' && !loot.kept) dive.bus.emit(EVENTS.RELIC, { x: loot.x, y: loot.y, itemId: loot.itemId });
 }
 
@@ -616,6 +617,8 @@ export function nextChallenge(dive) {
   dive.challenge = null;
   // Le temps de se resituer : rien ne peut mordre juste au retour.
   player.invuln = Math.max(player.invuln, CHALLENGE.graceAfter);
+  // Un coffre ouvert au dernier souffle ne doit pas noyer juste après la lecture.
+  player.o2 = Math.max(player.o2, Math.min(CHALLENGE.reserve, dive.stats.o2Max));
   if (status === 'right') openChest(dive, chest);
   else { chest.jammed = true; chest.progress = 0; if (chest.golden) chest.ttl = 5; }
   bus.emit(EVENTS.CHALLENGE_END, { x: chest.x, y: chest.y, success: status === 'right' });
@@ -634,7 +637,7 @@ function openChest(dive, chest) {
     const a = -Math.PI / 2 + (n > 1 ? i / (n - 1) - 0.5 : 0) * 1.75;
     const speed = dive.sim.rng.range(190, 240);
     dive.loot.push(makeLoot(dive, itemId, start.x, start.y, {
-      vx: Math.cos(a) * speed, vy: Math.sin(a) * speed, delay: LOOT.ejectDelay
+      vx: Math.cos(a) * speed, vy: Math.sin(a) * speed, delay: LOOT.ejectDelay, earned: true
     }));
   });
   dive.bus.emit(EVENTS.CHEST_OPEN, { x: chest.x, y: chest.y, golden: chest.golden });

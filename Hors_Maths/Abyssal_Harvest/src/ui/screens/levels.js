@@ -16,6 +16,12 @@ export const chestRule = (delta) => {
   return `${plural(total, 'exercice')} de ${limit}\u00a0s`;
 };
 /** « Nombres entiers et décimaux, fractions simples et angles. » */
+/** Ce qu'il reste à faire pour ouvrir un lieu : « Dépose encore 120 perles et réussis encore 2 exercices dans… ». */
+export function unlockHint(place, pearlsLeft, rightLeft) {
+  const steps = [pearlsLeft > 0 && `dépose encore ${pearls(pearlsLeft)}`, rightLeft > 0 && `réussis encore ${plural(rightLeft, 'exercice')}`].filter(Boolean).join(' et ');
+  return `${steps[0].toUpperCase()}${steps.slice(1)} dans «\u00a0${place}\u00a0».`;
+}
+
 export const themeList = (grade) => {
   const names = THEMES[grade].map(({ name }, i) => (i ? name[0].toLowerCase() + name.slice(1) : name));
   return `${names.slice(0, -1).join(', ')} et ${names.at(-1)}.`;
@@ -40,7 +46,7 @@ export function levelsScreen({ progression, sprites, actions, params, memory, so
 
   const strips = LEVELS.map((level) => {
     const locked = !progression.isUnlocked(level.id);
-    const { have, need } = progression.unlockProgress(level.id);
+    const { have, need, right, rightNeed } = progression.unlockProgress(level.id);
     const canvas = el('canvas', { class: 'strip__art', 'aria-hidden': 'true' });
     const earned = save.levels[level.id].stars.length;
     const node = el('button', {
@@ -48,8 +54,8 @@ export function levelsScreen({ progression, sprites, actions, params, memory, so
     },
       canvas,
       locked && el('span', { class: 'strip__lock' }, icon(sprites, 'lock', 40),
-        el('span', { class: 'meter' }, bar(have / need)),
-        el('span', { class: 'strip__count', text: `${number(have)} / ${number(need)}` })),
+        el('span', { class: 'meter' }, bar(need + rightNeed > 0 ? (have / need + (rightNeed ? right / rightNeed : 1)) / 2 : 1)),
+        el('span', { class: 'strip__count' }, `${number(have)} / ${number(need)}`, rightNeed > 0 && el('span', { text: `${right} / ${rightNeed} justes` }))),
       el('span', { class: 'strip__plank' }, el('span', { class: 'strip__name', text: level.name }),
         el('span', { class: 'strip__foot' }, !locked && stars(sprites, earned, 3, 20), difficulty(deltaOf(level)))));
     node.addEventListener('click', (event) => {
@@ -62,7 +68,7 @@ export function levelsScreen({ progression, sprites, actions, params, memory, so
     function refresh() {
       const shut = !usable(level.id);
       node.classList.toggle('strip--locked', shut);
-      node.setAttribute('aria-label', `${level.name}, difficulté ${deltaOf(level)} sur 5, ${shut ? `verrouillé, ${number(have)} perles sur ${number(need)}` : `${plural(earned, 'étoile')} sur 3`}`);
+      node.setAttribute('aria-label', `${level.name}, difficulté ${deltaOf(level)} sur 5, ${shut ? `verrouillé, ${number(have)} perles sur ${number(need)}, ${right} exercices justes sur ${rightNeed}` : `${plural(earned, 'étoile')} sur 3`}`);
     }
     return { level, node, canvas, refresh };
   });
@@ -102,7 +108,7 @@ export function levelsScreen({ progression, sprites, actions, params, memory, so
   function renderSheet() {
     const level = LEVELS.find((l) => l.id === selected);
     const open = usable(level.id);
-    const { have, need } = progression.unlockProgress(level.id);
+    const { have, need, right, rightNeed } = progression.unlockProgress(level.id);
     const delta = deltaOf(level);
     const mine = save.levels[level.id];
     const dive = button(training ? 'S’entraîner' : 'Plonger', { kind: 'brass', class: 'btn--big', sound: 'none', onClick: () => launch(level.id) });
@@ -125,7 +131,7 @@ export function levelsScreen({ progression, sprites, actions, params, memory, so
     launcher.replaceChildren(...[
       // Sur téléphone, la fiche est plus bas : l'essentiel se lit ici.
       open && el('p', { class: 'launch__rule', 'aria-hidden': 'true', text: `${level.name} : ${chestRule(delta)} par coffre${training ? '' : `, perles ${times(M_BIOME[delta - 1])}`}` }),
-      !open && el('p', { text: `Dépose encore ${pearls(need - have)} dans «\u00a0${nameOf(level.unlock.level)}\u00a0».` }),
+      !open && el('p', { text: unlockHint(nameOf(level.unlock.level), need - have, rightNeed - right) }),
       dive].filter(Boolean));
   }
 
@@ -154,7 +160,7 @@ export function levelsScreen({ progression, sprites, actions, params, memory, so
   const themes = el('p', { class: 'school__themes', 'aria-live': 'polite' });
   const grades = GRADES.map((grade) => {
     const node = el('button', { type: 'button', class: 'grade-plate', role: 'radio', on: { click: () => pickGrade(grade) } },
-      gradeMark(grade), el('span', { class: 'grade-plate__pearls' }, el('span', { class: 'grade-plate__word', text: 'perles ' }), times(M_GRADE[grade])));
+      gradeMark(grade), el('span', { class: 'grade-plate__pearls' }, el('span', { class: 'grade-plate__word', text: 'coffres ' }), times(M_GRADE[grade])));
     return { grade, node };
   });
   function refreshGrade() {

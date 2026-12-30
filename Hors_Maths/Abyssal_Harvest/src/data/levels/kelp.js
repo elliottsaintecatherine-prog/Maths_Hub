@@ -26,7 +26,7 @@ export const kelp = chartLevel({
   pressure: 1.1,
   darkness: { start: 700, full: 1900, max: 0.4 },
   recommended: { oxygen: 1, fins: 1 },
-  unlock: { level: 'lagon', banked: 450 },
+  unlock: { level: 'lagon', banked: 450, right: 3 },
   stars: [
     { id: 'kelp-relic', label: 'Rapporter le masque du passeur', type: 'relic', value: 1 },
     { id: 'kelp-combo', label: 'Atteindre un combo ×4', type: 'combo', value: 4 },

@@ -155,7 +155,7 @@ const DRAW = {
     const at = (p) => P((W - (x1 - x0) * k) / 2 + (p.x - x0) * k, 26 - top.y * k + p.y * k);
     const [A, B, C] = [top, P(0, 0), P(1, 0)].map(at);
     const g = mid(A, B, C);
-    const tick = (s, t) => { const n = normal(s, t, g); const m = along(s, t, 0.42); return line(P(m.x - n.x * 5, m.y - n.y * 5), P(m.x + n.x * 5, m.y + n.y * 5), { stroke: ACCENT }); };
+    const tick = (s, t) => { const n = normal(s, t, g); const m = along(s, t, 0.66); return line(P(m.x - n.x * 5, m.y - n.y * 5), P(m.x + n.x * 5, m.y + n.y * 5), { stroke: ACCENT }); };
     const spans = [[180 + b, 360 - c, A], [0, b, B], [180 - c, 180, C]];
     return {
       h: B.y + 26,

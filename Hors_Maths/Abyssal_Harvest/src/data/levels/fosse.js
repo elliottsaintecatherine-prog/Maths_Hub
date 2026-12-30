@@ -30,7 +30,7 @@ export const fosse = chartLevel({
   pressure: 1.38,
   darkness: { start: 350, full: 2100, max: 0.9 },
   recommended: { oxygen: 3, fins: 3 },
-  unlock: { level: 'epaves', banked: 6500 },
+  unlock: { level: 'epaves', banked: 6500, right: 9 },
   stars: [
     { id: 'fosse-relic', label: 'Rapporter la lanterne des veilleurs', type: 'relic', value: 1 },
     { id: 'fosse-nohit', label: 'Rapporter 8 objets sans une égratignure', type: 'noHit', value: 8 },

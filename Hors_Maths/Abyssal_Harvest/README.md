@@ -30,7 +30,8 @@ Aucune installation, aucune dépendance, aucune connexion nécessaire.
 | Fosse bioluminescente | 4 | 4 | 42 s | ×1,5 |
 | Faille volcanique | 5 | 5 | 36 s | ×1,7 |
 
-- La classe règle le contenu et multiplie les perles : 6e ×1, 5e ×1,1, 4e ×1,2, 3e ×1,3.
+- La classe règle le contenu et multiplie le butin des coffres : 6e ×1, 5e ×1,1, 4e ×1,2, 3e ×1,3.
+- Ouvrir le biome suivant demande des perles déposées **et** des exercices réussis : 3, 6, 9 puis 12.
 - Une erreur ferme le coffre pour cette plongée et affiche la méthode. Elle ne coûte ni cœur ni perles.
 - Pendant un exercice, le monde est figé et l'air baisse dix fois moins vite, sans jamais noyer.
 - **Entraînement** : tous les biomes sont ouverts, rien n'est gagné ni perdu.
@@ -61,7 +62,7 @@ score reste dans le classement de l'appareil. Le jeu servi seul, hors du hub, n'
 
 | Compétence du profil | Points |
 |---|---|
-| Thèmes de 6e à 3e | 10 par exercice réussi, même si la plongée est perdue |
+| Thèmes de 6e à 3e | +10 par exercice réussi, −5 par erreur (jamais négatif), même si la plongée est perdue |
 | Transversal : gérer une ressource | part du filet remplie, sur 100 |
 | Transversal : évaluer un risque | profondeur atteinte, moins 25 % par coup reçu, sur 100 |
 | Transversal : réagir vite | esquives, prédateurs étourdis, combo, sur 100 |

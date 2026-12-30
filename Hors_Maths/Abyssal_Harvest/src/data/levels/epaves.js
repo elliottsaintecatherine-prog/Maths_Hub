@@ -60,7 +60,7 @@ export const epaves = chartLevel({
   pressure: 1.3,
   darkness: { start: 700, full: 2500, max: 0.58 },
   recommended: { oxygen: 2, fins: 2 },
-  unlock: { level: 'kelp', banked: 2200 },
+  unlock: { level: 'kelp', banked: 2200, right: 6 },
   stars: [
     { id: 'epaves-relic', label: 'Rapporter le journal du dernier quart', type: 'relic', value: 1 },
     { id: 'epaves-items', label: 'Déposer 12 objets en une plongée', type: 'items', value: 12 },

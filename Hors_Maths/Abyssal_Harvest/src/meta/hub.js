@@ -17,14 +17,15 @@ const percent = (value) => Math.round(100 * Math.min(1, Math.max(0, value)));
 
 /** Classe du jeu → année du profil (shared/competences.js). */
 const YEARS = Object.freeze({ '6e': 'sixieme', '5e': 'cinquieme', '4e': 'quatrieme', '3e': 'troisieme' });
-/** Points par exercice réussi : 20 réussites dans un thème donnent 100 % sur le profil. */
-export const POINTS_PER_ANSWER = 10;
+/** Par exercice : +10 réussi, −5 manqué, jamais sous zéro par plongée. Répondre au hasard ne rapporte presque rien. */
+export const POINTS = Object.freeze({ right: 10, wrong: -5 });
 
 /** Compétences de maths : elles comptent même si la plongée est perdue, l'élève a bien répondu. */
 export function mathSkillsOf({ answers = [], grade }) {
-  const right = new Map();
-  for (const { theme, correct } of answers) if (correct) right.set(theme, (right.get(theme) ?? 0) + 1);
-  return [...right].map(([theme, n]) => ({ annee: YEARS[grade], chapitre: 'programme', competence: theme, points: n * POINTS_PER_ANSWER }));
+  const points = new Map();
+  for (const { theme, correct } of answers) points.set(theme, (points.get(theme) ?? 0) + (correct ? POINTS.right : POINTS.wrong));
+  return [...points].filter(([, p]) => p > 0)
+    .map(([theme, p]) => ({ annee: YEARS[grade], chapitre: 'programme', competence: theme, points: p }));
 }
 
 /**

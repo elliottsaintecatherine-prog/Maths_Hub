@@ -571,7 +571,7 @@ export const QUATRIEME = {
     templates: {
       moy_simple(r, c) {
         const m = r.pick(c.mesures);
-        const count = r.pick([3, 4, 5]);
+        const count = r.pick([3, 4]);
         const values = Array.from({ length: count }, () => r.int(m.min, m.max));
         const somme = values.reduce((s, x) => s + x, 0);
         if (somme % count || new Set(values).size < count) return null;

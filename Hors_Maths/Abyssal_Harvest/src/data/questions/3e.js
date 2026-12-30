@@ -335,7 +335,7 @@ export const TROISIEME = {
           wrong: [
             [solutions(q), `Tu as divisé par ${X} et perdu une solution : 0 convient aussi.`],
             [solutions(0, -q), `Vérifie le signe : ${lin(1, -q).t} = 0 donne ${X} = ${num(q)}.`],
-            ...(a > 1 ? [[solutions(0, b), `Factorise aussi par ${a}, ou divise par ${a} à la fin.`]] : []),
+            ...(a > 1 ? [[solutions(0, -b), `Factorise aussi par ${a}, ou divise par ${a} à la fin.`]] : []),
             [solutions(-q, q), `Il y a un terme en ${X} : factorise par ${X} d'abord.`]
           ],
           steps: [`On factorise : ${expr} = ${f}(${lin(1, -q).t}).`, 'Un produit est nul si l\'un de ses facteurs est nul.', `${X} = 0 ou ${lin(1, -q).t} = 0, donc ${X} = 0 ou ${X} = ${num(q)}.`, `Solutions : ${good.t}.`]
@@ -514,7 +514,7 @@ export const TROISIEME = {
           good: deg, show: (x) => qte(x, '°'),
           wrong: [
             [90 - deg, `C'est l'autre angle aigu, ${angle(R + Q + P)}.`],
-            ...others.map(([d, v]) => [d, `${f} ${qte(d, '°')} vaut environ ${num(v)}, mais ${frac(petit, connu)} = ${num(k)}.`])
+            ...others.map(([d, v]) => [d, `${f} ${qte(d, '°')} ${d === 60 && f === 'cos' || d === 30 && f === 'sin' || d === 45 && f === 'tan' ? 'vaut' : 'vaut environ'} ${num(v)}, mais ${frac(petit, connu)} = ${num(k)}.`])
           ],
           steps: [`[${haut}] et [${bas}] : on utilise ${{ cos: 'le cosinus', sin: 'le sinus', tan: 'la tangente' }[f]} de ${nom}.`, `${f} ${nom} = ${quotient}.`, `On lit dans les données : ${nom} mesure environ ${qte(deg, '°')}.`]
         };
@@ -582,7 +582,7 @@ export const TROISIEME = {
         const f = r.pick(['f', 'g', 'h']);
         return {
           params: { x, y },
-          statement: `${r.pick([`Ton carnet de plongée ${c.lieu} contient ce graphique.`, 'Observe ce graphique.'])} La droite représente la fonction linéaire ${f}. Quel est le coefficient de ${f} ?`,
+          statement: `Observe ce graphique. La droite représente la fonction linéaire ${f}. Quel est le coefficient de ${f} ?`,
           figure: { type: 'graph', x, y },
           good,
           wrong: [

@@ -33,7 +33,7 @@ export const faille = chartLevel({
   pressure: 1.6,
   darkness: { start: 400, full: 2600, max: 0.8 },
   recommended: { oxygen: 4, fins: 4 },
-  unlock: { level: 'fosse', banked: 14000 },
+  unlock: { level: 'fosse', banked: 14000, right: 12 },
   stars: [
     { id: 'faille-relic', label: 'Rapporter le cœur de la forge', type: 'relic', value: 1 },
     { id: 'faille-combo', label: 'Atteindre un combo ×5', type: 'combo', value: 5 },

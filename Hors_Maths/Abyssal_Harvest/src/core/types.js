@@ -43,7 +43,7 @@
  * @property {number} pressure           Conso d'O2 (O2/s) au plus profond, sans résistance. À la surface : 1.
  * @property {{start:number, full:number, max:number}} darkness  y où l'obscurité commence, y où elle est maximale, opacité max 0..1
  * @property {{oxygen:number, fins:number}} recommended           Niveaux d'amélioration conseillés (servent à la formule O2).
- * @property {{level:BiomeId|null, banked:number}} unlock         Or cumulé à déposer dans le biome `level` pour débloquer.
+ * @property {{level:BiomeId|null, banked:number, right?:number}} unlock   Perles à déposer et exercices à réussir (toutes plongées confondues) dans le biome `level`.
  * @property {{id:string, label:string, type:'score'|'relic'|'items'|'noHit'|'combo', value:number}[]} stars   Exactement 3.
  * @property {SolidDef[]} solids
  * @property {{x:number,y:number,r:number,air:number}[]} airPockets      air = O2 total disponible, en secondes
@@ -197,7 +197,7 @@
  * @property {UpgradeState} upgrades
  * @property {GearId} gear
  * @property {Record<string, number>} collection   itemId -> nombre déposé (Codex et musée)
- * @property {Record<BiomeId, {banked:number, best:number, stars:string[], dives:number}>} levels   stars = ids obtenus
+ * @property {Record<BiomeId, {banked:number, right:number, best:number, stars:string[], dives:number}>} levels   stars = ids obtenus
  * @property {Record<string, number>} achievements itemId -> horodatage d'obtention
  * @property {{dives:number, banked:number, lost:number, deaths:number, nearMisses:number, stuns:number, chests:number, clams:number, right:number, wrong:number, goldEarned:number, maxDepth:number, playTime:number, bestCombo:number}} stats
  * @property {{best:number, sent:number}} record   best = record local ; sent = dernier record accepté par le serveur

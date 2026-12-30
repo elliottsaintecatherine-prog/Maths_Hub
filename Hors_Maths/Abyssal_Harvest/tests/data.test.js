@@ -319,7 +319,7 @@ test('coffres : δ exercices, 60 − 6 × (δ − 1) secondes chacun', () => {
 
 test('économie : premier achat en deux plongées, écart de gain borné entre élèves', () => {
   for (const { grade, mastery, dives, within2 } of firstUpgrade({ runs: 400 })) assert.ok(dives <= 2 && within2 > 0.9, `${grade} ${mastery} : ${dives}`);
-  const gaps = spread(simulate({ dives: 250 }));
+  const gaps = spread(simulate({ dives: 1000 }));
   for (const { biome, grade, ratio } of gaps) assert.ok(ratio <= 1.5, `${biome} ${grade} : ${ratio.toFixed(2)}`);
   // Bien répondre doit aussi se sentir : sinon personne n'ouvrirait les coffres.
   assert.ok(gaps.reduce((sum, g) => sum + g.ratio, 0) / gaps.length > 1.12);

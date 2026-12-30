@@ -80,6 +80,7 @@ export function cleanSave(raw, catalog = CATALOG) {
     const stars = own(entry, 'stars');
     save.levels[level.id] = {
       banked: count(own(entry, 'banked')),
+      right: count(own(entry, 'right')),
       best: count(own(entry, 'best')),
       stars: Array.isArray(stars) ? level.stars.map((s) => s.id).filter((id) => stars.includes(id)) : [],
       dives: count(own(entry, 'dives'))

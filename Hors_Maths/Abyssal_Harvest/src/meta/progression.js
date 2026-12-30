@@ -58,14 +58,18 @@ export function createProgression({ storage, bus, catalog = CATALOG, wallet: giv
 
   function unlockProgress(id) {
     const rule = level(id)?.unlock;
-    if (!rule?.level) return { have: 0, need: 0 };
-    return { have: Math.min(rule.banked, save.levels[rule.level].banked), need: rule.banked };
+    if (!rule?.level) return { have: 0, need: 0, right: 0, rightNeed: 0 };
+    const { banked, right } = save.levels[rule.level];
+    const rightNeed = rule.right ?? 0;
+    return { have: Math.min(rule.banked, banked), need: rule.banked, right: Math.min(rightNeed, right), rightNeed };
   }
 
   function isUnlocked(id) {
     if (!level(id)) return false;
-    const { have, need } = unlockProgress(id);
-    return have >= need;
+    // Un lieu déjà visité reste ouvert, même si les règles ont changé depuis.
+    if (save.levels[id].dives > 0) return true;
+    const { have, need, right, rightNeed } = unlockProgress(id);
+    return have >= need && right >= rightNeed;
   }
 
   function checkAchievements(result) {
@@ -92,7 +96,10 @@ export function createProgression({ storage, bus, catalog = CATALOG, wallet: giv
     if (result.outcome === 'banked') stats.banked += 1; else stats.lost += 1;
     if (LOST.has(result.outcome)) stats.deaths += 1;
     for (const key of ['nearMisses', 'stuns', 'chests', 'clams']) stats[key] += tally[key] ?? 0;
-    for (const { correct } of result.answers ?? []) stats[correct ? 'right' : 'wrong'] += 1;
+    for (const { correct } of result.answers ?? []) {
+      stats[correct ? 'right' : 'wrong'] += 1;
+      if (correct) save.levels[result.levelId].right += 1;
+    }
     stats.maxDepth = Math.max(stats.maxDepth, result.maxDepth);
     stats.bestCombo = Math.max(stats.bestCombo, result.bestCombo);
     stats.playTime += result.time;

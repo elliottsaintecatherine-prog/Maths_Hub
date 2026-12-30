@@ -66,20 +66,22 @@ function simulateDive(level, stats, grade, mastery, rng) {
   const { total, limit } = challengeRules(delta);
   const rise = stats.speed * (1 - PHYSICS.weightPenaltyMax);
   const pressure = 1 + ((level.pressure - 1) / 2) * (1 - stats.pressureResist);
-  const pool = FIELD[level.index].slice();
+  // mastery null : un joueur qui ignore les coffres, pour vérifier que les exercices valent la peine.
+  const pool = FIELD[level.index].filter((spot) => mastery !== null || !spot.chest);
   let pockets = level.airPockets.reduce((sum, p) => sum + p.air, 0) / 2;
   let time = A.between;
   let weight = 0;
   let combo = 0;
   let pearls = 0;
   let chests = 0;
+  let answered = 0;
   for (let breath = 0; breath < A.breaths; breath++) {
     let air = stats.o2Max * A.airUsed;
     let far = 0;
     // On vise un coffre ou une perle, en gardant toujours l'air du retour.
     for (let tries = 0; tries < 14 && pool.length; tries++) {
       let i = Math.floor(rng.next() * pool.length);
-      if (rng.chance(A.seekChest)) i = Math.max(0, pool.findIndex((s, k) => s.chest && k >= i % 3));
+      if (mastery !== null && rng.chance(A.seekChest)) i = Math.max(0, pool.findIndex((s, k) => s.chest && k >= i % 3));
       const spot = pool[i];
       const load = spot.items.reduce((sum, item) => sum + item.weight, 0);
       const reach = Math.max(far, spot.path);
@@ -98,13 +100,14 @@ function simulateDive(level, stats, grade, mastery, rng) {
           time += spent;
           air -= spent * CHALLENGE.airPerSecond;
           right = rng.chance(mastery);
+          answered += right;
         }
         if (!right) time += A.readCorrection;
         else chests++;
         if (!right) { [air, pockets] = refill(air, pockets); continue; }
       }
       for (const item of spot.items) {
-        pearls += reward(item.value, { grade, delta, combo });
+        pearls += reward(item.value, { grade: spot.chest ? grade : null, delta, combo });
         weight += item.weight;
         combo++;
       }
@@ -112,7 +115,7 @@ function simulateDive(level, stats, grade, mastery, rng) {
     }
   }
   const ruined = pearls === 0 || rng.chance(A.ruin.base + A.ruin.perDelta * delta);
-  return { pearls: ruined ? 0 : pearls, time, ruined, chests };
+  return { pearls: ruined ? 0 : pearls, time, ruined, chests, right: answered };
 }
 
 /** Une poche d'air paie ce que la bouteille n'avait plus. */
@@ -167,22 +170,35 @@ export function career({ mastery, grade, seed = 11 }) {
   const ids = UPGRADES.map((u) => u.id);
   const owned = Object.fromEntries(ids.map((id) => [id, 0]));
   const banked = LEVELS.map(() => 0);
+  const correct = LEVELS.map(() => 0);
   let gold = 0;
   let dives = 0;
   const next = () => ids.filter((id) => owned[id] < COSTS.length).sort((a, b) => owned[a] - owned[b])[0];
   while (next() && dives < 300) {
     let target = 0;
     LEVELS.forEach((level, i) => {
-      const open = i === 0 || banked[i - 1] >= level.unlock.banked;
+      const open = i === 0 || (banked[i - 1] >= level.unlock.banked && correct[i - 1] >= level.unlock.right);
       if (open && owned.oxygen >= level.recommended.oxygen && owned.fins >= level.recommended.fins) target = i;
     });
-    const { pearls } = simulateDive(LEVELS[target], computeStats(owned), grade, mastery, rng);
+    const { pearls, right } = simulateDive(LEVELS[target], computeStats(owned), grade, mastery, rng);
     dives++;
     gold += pearls;
     banked[target] += pearls;
+    correct[target] += right;
     for (let id = next(); id && gold >= COSTS[owned[id]]; id = next()) { gold -= COSTS[owned[id]]; owned[id]++; }
   }
   return dives;
+}
+
+/** Perles par plongée sans toucher aux coffres, par biome (la classe n'y change rien). */
+export function withoutChests({ dives = 10000, seed = 5 } = {}) {
+  return LEVELS.map((level) => {
+    const rng = createRng(seed + level.index);
+    const stats = kitFor(level);
+    let pearls = 0;
+    for (let i = 0; i < dives; i++) pearls += simulateDive(level, stats, null, null, rng).pearls;
+    return { biome: level.id, pearlsPerDive: pearls / dives };
+  });
 }
 
 /** Écart de gain horaire entre l'élève à 95 % et celui à 60 %, par combinaison. */
@@ -234,6 +250,10 @@ async function main() {
   console.log(`\n## 2. Perles par heure, et écart entre 95 % et 60 % : ${verdict(worstGap <= 1.5)}\n`);
   console.log(table(['Biome', 'Classe', ...MASTERY.map(pct), 'Écart'], gaps.map(({ biome, grade, ratio }) =>
     [biome, grade, ...MASTERY.map((m) => Math.round(rows.find((r) => r.biome === biome && r.grade === grade && r.mastery === m).perHour)), `+${pct(ratio - 1)}`])));
+  const skip = withoutChests({ dives });
+  console.log('\nPerles par plongée, en 5e, selon qu\'on ouvre ou non les coffres :\n');
+  console.log(table(['Biome', 'Sans coffre', ...MASTERY.map(pct)], skip.map(({ biome, pearlsPerDive }) =>
+    [biome, Math.round(pearlsPerDive), ...MASTERY.map((m) => Math.round(rows.find((r) => r.biome === biome && r.grade === '5e' && r.mastery === m).pearlsPerDive))])));
   console.log(`\nPour tout débloquer et tout acheter, en 5e : ${MASTERY.map((m) => `${average(20, (i) => career({ mastery: m, grade: '5e', seed: i }))} plongées à ${pct(m)}`).join(', ')}.`);
   console.log('\n## 3. Taux de ruine (plongée sans aucun butin)\n');
   console.log(table(['Biome', ...MASTERY.map(pct)], LEVELS.map(({ id }) => [id, ...MASTERY.map((m) => {

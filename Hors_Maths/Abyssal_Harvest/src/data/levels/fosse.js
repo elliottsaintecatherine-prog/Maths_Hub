@@ -16,10 +16,10 @@ const relief = [
 ];
 
 /**
- * O2_requis = (prof_max / v_descente + t_recolte + prof_max / v_remontee_chargee) * conso_pression
- *           = (3550 x 1,17 / 274 + 8 + 3550 x 1,17 / 180,8) x 1,38
- *           = (15,2 + 8 + 23) x 1,38 = 63,7 s
- * Disponible : 52 s (bouteille 3, palmes 3) + 37,5 s (moitié des poches d'air) = 89,5 s. Ratio 0,71 < 0,75.
+ * O2_requis = (prof_max / v_descente + t_recolte + prof_max / v_remontee_chargee) * conso_pression + air des exercices
+ *           = (3550 x 1,17 / 274 + 6 + 3550 x 1,17 / 180,8) x 1,38 + 8,4
+ *           = (15,2 + 6 + 23) x 1,38 + 8,4 = 69,3 s, dont 8,4 s pour les exercices d'un coffre
+ * Disponible : 52 s (bouteille 3, palmes 3) + 41 s (moitié des poches d'air) = 93 s. Ratio 0,745 < 0,75.
  */
 export const fosse = chartLevel({
   id: 'fosse', index: 3,
@@ -30,7 +30,7 @@ export const fosse = chartLevel({
   pressure: 1.38,
   darkness: { start: 350, full: 2100, max: 0.9 },
   recommended: { oxygen: 3, fins: 3 },
-  unlock: { level: 'epaves', banked: 4500 },
+  unlock: { level: 'epaves', banked: 6500, right: 9 },
   stars: [
     { id: 'fosse-relic', label: 'Rapporter la lanterne des veilleurs', type: 'relic', value: 1 },
     { id: 'fosse-nohit', label: 'Rapporter 8 objets sans une égratignure', type: 'noHit', value: 8 },
@@ -51,7 +51,7 @@ export const fosse = chartLevel({
   ],
   place: (k) => ({
     clams: k.clams([
-      [460, 380, 'blue'], [860, 440, 'blue'], [1220, 480, 'gold'], [1240, 1000, 'gold'], [1720, 1000, 'blue'], [2020, 1000, 'gold'],
+      [460, 380, 'blue'], [860, 440, 'blue'], [1240, 1000, 'gold'], [2020, 1000, 'gold'],
       [700, 1580, 'gold'], [1180, 1660, 'black'], [1480, 1580, 'gold'], [1200, 2180, 'gold'], [1640, 2180, 'black'], [2040, 2160, 'gold'],
       [2180, 1800, 'gold'], [470, 3130, 'black'], [1080, 3360, 'gold'], [1720, 3360, 'black'], [2210, 3140, 'black']
     ]),
@@ -61,11 +61,11 @@ export const fosse = chartLevel({
       [2210, 2380, 'black'], [620, 2440, 'gold'], [1100, 2700, 'gold'], [1500, 2680, 'black'], [1980, 2760, 'gold'], [2000, 2960, 'gold'], [720, 2820, 'gold']
     ]),
     chests: k.chests([
-      [600, 1560, ['treasure_sextant', 'pearl_gold'], 1.3], [460, 2380, ['treasure_sextant'], 1.4], [1860, 2160, ['treasure_crown'], 1.6],
-      [1000, 3340, ['treasure_crown', 'pearl_black'], 1.6], [2100, 3160, ['treasure_crown'], 1.6]
+      [1220, 480, ['treasure_amphora', 'pearl_gold']], [1720, 1000, ['treasure_sextant']], [600, 1560, ['treasure_sextant', 'pearl_gold']], [460, 2380, ['treasure_sextant']], [1860, 2160, ['treasure_crown']],
+      [1000, 3340, ['treasure_crown', 'pearl_black']], [2100, 3160, ['treasure_crown']]
     ]),
     relic: k.relic(1570, 3330, 'relic_fosse'),
-    airPockets: k.airPockets([[1000, 860, 38, 17], [1560, 1380, 40, 19], [1000, 2040, 40, 19], [1540, 2610, 42, 20]]),
+    airPockets: k.airPockets([[1000, 860, 38, 19], [1560, 1380, 40, 21], [1000, 2040, 40, 21], [1540, 2610, 42, 21]]),
     currents: [
       { x: 2130, y: 1420, w: 130, h: 420, fx: 0, fy: 160, period: 12, active: 5, phase: 3 },
       { x: 420, y: 2040, w: 480, h: 760, fx: 0, fy: -190, period: 12, active: 5.5, phase: 0 }

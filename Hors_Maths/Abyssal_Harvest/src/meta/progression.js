@@ -1,7 +1,8 @@
 /**
- * Progression du joueur : or, améliorations, étoiles, collection, record, succès et réglages.
+ * Progression du joueur : perles, améliorations, étoiles, collection, record, succès et réglages.
  * Chaque changement est enregistré aussitôt, en local. Une plongée perdue ne rapporte rien et ne coûte rien.
  */
+import { M_GRADE, createWallet } from '../core/currency.js';
 import { EVENTS } from '../core/eventBus.js';
 import { computeStats } from '../data/upgrades.js';
 import { CATALOG, cleanPseudo, cleanSettings } from './storage.js';
@@ -24,9 +25,11 @@ const STAR_RULES = {
  * @param {ReturnType<import('./storage.js').createStorage>} o.storage
  * @param {Object} o.bus
  * @param {typeof CATALOG=} o.catalog   remplacé dans les tests
+ * @param {ReturnType<typeof createWallet>=} o.wallet
  */
-export function createProgression({ storage, bus, catalog = CATALOG }) {
+export function createProgression({ storage, bus, catalog = CATALOG, wallet: given = null }) {
   let save = storage.load();
+  const wallet = given ?? createWallet({ getSave: () => save, backend: storage.backend ?? null });
   /** Une même plongée ne se crédite qu'une fois. */
   const applied = new WeakMap();
 
@@ -55,14 +58,18 @@ export function createProgression({ storage, bus, catalog = CATALOG }) {
 
   function unlockProgress(id) {
     const rule = level(id)?.unlock;
-    if (!rule?.level) return { have: 0, need: 0 };
-    return { have: Math.min(rule.banked, save.levels[rule.level].banked), need: rule.banked };
+    if (!rule?.level) return { have: 0, need: 0, right: 0, rightNeed: 0 };
+    const { banked, right } = save.levels[rule.level];
+    const rightNeed = rule.right ?? 0;
+    return { have: Math.min(rule.banked, banked), need: rule.banked, right: Math.min(rightNeed, right), rightNeed };
   }
 
   function isUnlocked(id) {
     if (!level(id)) return false;
-    const { have, need } = unlockProgress(id);
-    return have >= need;
+    // Un lieu déjà visité reste ouvert, même si les règles ont changé depuis.
+    if (save.levels[id].dives > 0) return true;
+    const { have, need, right, rightNeed } = unlockProgress(id);
+    return have >= need && right >= rightNeed;
   }
 
   function checkAchievements(result) {
@@ -89,6 +96,10 @@ export function createProgression({ storage, bus, catalog = CATALOG }) {
     if (result.outcome === 'banked') stats.banked += 1; else stats.lost += 1;
     if (LOST.has(result.outcome)) stats.deaths += 1;
     for (const key of ['nearMisses', 'stuns', 'chests', 'clams']) stats[key] += tally[key] ?? 0;
+    for (const { correct } of result.answers ?? []) {
+      stats[correct ? 'right' : 'wrong'] += 1;
+      if (correct) save.levels[result.levelId].right += 1;
+    }
     stats.maxDepth = Math.max(stats.maxDepth, result.maxDepth);
     stats.bestCombo = Math.max(stats.bestCombo, result.bestCombo);
     stats.playTime += result.time;
@@ -97,7 +108,7 @@ export function createProgression({ storage, bus, catalog = CATALOG }) {
   function bank(result, definition) {
     const entry = save.levels[definition.id];
     const newItems = [];
-    save.gold += result.gold;
+    wallet.credit(result.gold);
     save.stats.goldEarned += result.gold;
     entry.banked += result.gold;
     entry.best = Math.max(entry.best, result.score);
@@ -118,6 +129,8 @@ export function createProgression({ storage, bus, catalog = CATALOG }) {
   return {
     get save() { return save; },
     get saved() { return saved; },
+    /** Perles disponibles. */
+    get balance() { return wallet.balance; },
     /** `fn` est appelée quand la sauvegarde vient d'être relue depuis un autre onglet. */
     onReload(fn) { reloadListeners.add(fn); return () => reloadListeners.delete(fn); },
     costOf,
@@ -128,8 +141,7 @@ export function createProgression({ storage, bus, catalog = CATALOG }) {
     buy(id) {
       sync();
       const cost = costOf(id);
-      if (cost === null || save.gold < cost) return false;
-      save.gold -= cost;
+      if (cost === null || !wallet.debit(cost)) return false;
       save.upgrades[id] += 1;
       const earned = checkAchievements(null);
       persist();
@@ -142,6 +154,14 @@ export function createProgression({ storage, bus, catalog = CATALOG }) {
       sync();
       if (!GEAR_IDS.includes(id) || save.gear === id) return;
       save.gear = id;
+      persist();
+    },
+
+    /** Classe des exercices, de la 6e à la 3e. */
+    setGrade(grade) {
+      sync();
+      if (!Object.hasOwn(M_GRADE, grade) || save.grade === grade) return;
+      save.grade = grade;
       persist();
     },
 
@@ -168,6 +188,8 @@ export function createProgression({ storage, bus, catalog = CATALOG }) {
     /** @param {import('../core/types.js').DiveResult} result */
     applyResult(result) {
       if (applied.has(result)) return applied.get(result);
+      // Entraînement : on lit le bilan, rien n'est gagné, perdu ni compté.
+      if (result.training) return { gold: 0, newRecord: false, newStars: [], unlocked: [], newItems: [], achievements: [] };
       sync();
       const definition = level(result.levelId);
       const lockedBefore = catalog.levels.filter((l) => !isUnlocked(l.id)).map((l) => l.id);

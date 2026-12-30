@@ -87,9 +87,20 @@ export async function saveGameScore(gameId, score, competencies = []) {
   });
   if (ge) console.error('[scores] game_score error:', ge.message);
 
+  await insertCompetencies(user.id, gameId, competencies);
+  return !ge;
+}
+
+/** Compétences sans score : une partie perdue où l'élève a pourtant bien répondu. */
+export async function saveCompetencies(gameId, competencies) {
+  const user = await getCurrentUser();
+  if (user) await insertCompetencies(user.id, gameId, competencies);
+}
+
+async function insertCompetencies(userId, gameId, competencies) {
   if (competencies.length > 0) {
     const rows = competencies.map(c => ({
-      user_id:    user.id,
+      user_id:    userId,
       game_id:    gameId,
       annee:      c.annee,
       chapitre:   c.chapitre,
@@ -99,7 +110,6 @@ export async function saveGameScore(gameId, score, competencies = []) {
     const { error: ce } = await supabase.from('competency_scores').insert(rows);
     if (ce) console.error('[scores] competency_scores error:', ce.message);
   }
-  return !ge;
 }
 
 /**

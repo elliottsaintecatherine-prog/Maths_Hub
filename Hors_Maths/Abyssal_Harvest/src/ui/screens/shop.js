@@ -2,7 +2,7 @@
 import { BASE_STATS, PX_PER_M } from '../../core/config.js';
 import { EVENTS } from '../../core/eventBus.js';
 import { GEARS, UPGRADES } from '../../data/upgrades.js';
-import { button, el, glyph, icon, number, panel, plural, purse, setBlocked } from '../dom.js';
+import { button, el, glyph, icon, number, panel, pearlIcon, pearls, purse, setBlocked } from '../dom.js';
 
 const decimal = (v) => String(Math.round(v * 10) / 10).replace('.', ',');
 /** Effet « de série », dans les mêmes mots que les libellés des niveaux. */
@@ -16,7 +16,7 @@ const STOCK = {
 };
 
 export function shopScreen({ progression, sprites, from, back, on }) {
-  const wallet = purse(sprites, progression.save.gold);
+  const wallet = purse(sprites, progression.balance);
   const status = el('p', { class: 'sr', role: 'status' });
 
   const shelves = UPGRADES.map((upgrade) => {
@@ -26,7 +26,7 @@ export function shopScreen({ progression, sprites, from, back, on }) {
     const arrow = el('span', { class: 'effect__arrow' }, glyph('next', 16), el('span', { class: 'sr', text: ' puis ' }));
     const label = el('span');
     const missing = el('span', { class: 'shelf__missing' });
-    const buy = el('button', { type: 'button', class: 'btn btn--brass btn--price', dataset: { sound: 'none' } }, icon(sprites, 'coin', 22), label);
+    const buy = el('button', { type: 'button', class: 'btn btn--brass btn--price', dataset: { sound: 'none' } }, pearlIcon(sprites, 22), label);
     buy.addEventListener('click', () => {
       if (!progression.buy(upgrade.id)) return;
       status.textContent = `${upgrade.name}, niveau ${progression.save.upgrades[upgrade.id]}.`;
@@ -43,7 +43,7 @@ export function shopScreen({ progression, sprites, from, back, on }) {
     function refresh() {
       const level = progression.save.upgrades[upgrade.id];
       const cost = progression.costOf(upgrade.id);
-      const { gold } = progression.save;
+      const { balance } = progression;
       rivets.forEach((r, i) => r.classList.toggle('is-in', i < level));
       now.textContent = level ? upgrade.levels[level - 1].label : STOCK[upgrade.id];
       const max = cost === null;
@@ -51,19 +51,19 @@ export function shopScreen({ progression, sprites, from, back, on }) {
       if (!max) next.textContent = upgrade.levels[level].label;
       buy.classList.toggle('is-max', max);
       label.textContent = max ? 'Au maximum' : number(cost);
-      setBlocked(buy, max || gold < cost);
-      buy.dataset.sound = max || gold < cost ? '' : 'none';
-      missing.textContent = !max && gold < cost ? `Il manque ${number(cost - gold)}` : '';
+      setBlocked(buy, max || balance < cost);
+      buy.dataset.sound = max || balance < cost ? '' : 'none';
+      missing.textContent = !max && balance < cost ? `Il manque ${number(cost - balance)}` : '';
       buy.setAttribute('aria-label', max
         ? `${upgrade.name} : niveau maximal`
-        : `${upgrade.name}, niveau ${level} sur 5. Acheter le niveau ${level + 1} pour ${plural(cost, 'pièce')}${gold < cost ? `, il manque ${number(cost - gold)}` : ''}`);
+        : `${upgrade.name}, niveau ${level} sur 5. Acheter le niveau ${level + 1} pour ${pearls(cost)}${balance < cost ? `, il manque ${number(cost - balance)}` : ''}`);
       row.classList.toggle('is-max', max);
     }
     return { id: upgrade.id, row, rivets, refresh };
   });
 
   function refreshAll() {
-    wallet.set(progression.save.gold);
+    wallet.set(progression.balance);
     for (const shelf of shelves) shelf.refresh();
   }
 

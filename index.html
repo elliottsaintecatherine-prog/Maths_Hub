@@ -7,7 +7,7 @@
 <link rel="manifest" href="manifest.webmanifest">
 <meta name="theme-color" content="#111214">
 <link rel="apple-touch-icon" href="app/icones/icone-180.png">
-<meta name="description" content="Des jeux gratuits pour apprendre et réviser les maths du lycée : fonctions, vecteurs, trigonométrie et probabilités.">
+<meta name="description" content="Des jeux gratuits pour apprendre et réviser les maths du collège et du lycée : fonctions, vecteurs, trigonométrie et probabilités.">
 <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'><rect width='32' height='32' rx='8' fill='%236366f1'/><path d='M8 24V8l16 16z' fill='none' stroke='white' stroke-width='3' stroke-linejoin='round'/></svg>">
 <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800;900&display=swap" rel="stylesheet">
 <style>
@@ -244,12 +244,13 @@ a { text-decoration:none; color:inherit; }
     <div class="hero-top">
       <div>
         <div class="hero-title">Missions Mathématiques</div>
-        <div class="hero-sub">Apprends et révise les maths du lycée en jouant · Élaboré par Elliott Sainte-Catherine</div>
+        <div class="hero-sub">Apprends et révise les maths du collège et du lycée en jouant · Élaboré par Elliott Sainte-Catherine</div>
       </div>
     </div>
     <div class="hero-bottom">
       <div class="filters" id="filters">
         <button class="filter active" onclick="filtrer('Tous')">Tous</button>
+        <button class="filter" onclick="filtrer('Collège')">Collège</button>
         <button class="filter" onclick="filtrer('Seconde')">Seconde</button>
         <button class="filter" onclick="filtrer('Première')">Première</button>
         <button class="filter" onclick="filtrer('Terminale')">Terminale</button>
@@ -316,7 +317,7 @@ const JEUX = [
   { id:"neural_knockout",     titre:"Neural Knockout",   niveau:"Seconde",   chapitre:"Fonctions & Calcul", description:"Un duel où le calcul fait la différence : images, antécédents, pourcentages et calcul mental pour prendre l'avantage.", image:"neural_knockout/neural_knockout.png",       fichier:"neural_knockout/neural_knockout.html",  disponible:true  },
   { id:"casino",              titre:"The House of Chance",niveau:"Terminale", chapitre:"Probabilités",           description:"Parie sur tes calculs de probabilités. Si tu maîtrises les maths, la maison ne gagne pas toujours.",        imageClass:"ph-casino", icon:"🎰",     fichier:"Casino/index.html",                     disponible:true  },
   { id:"trigo-reflex",        titre:"Trigo · Reflex",          niveau:"Première", chapitre:"Trigonométrie",         description:"Deux modes : Reflex (angle donné, trouve la valeur) et Clic (valeur donnée, vise le cercle). Score à la vitesse.", image:"Trigo-reflex/trigo_reflex_thumbnail.png",      fichier:"Trigo-reflex/trigo-reflex.html",                        disponible:true  },
-  { id:"abyssal-harvest",     titre:"Abyssal Harvest",         niveau:"Bonus",    chapitre:"Plongée & aventure",    description:"Plonge du bateau, remplis ton filet de perles et de reliques, et remonte avant la dernière bulle d'air. Cinq fonds marins, du lagon à la faille volcanique.", image:"Hors_Maths/Abyssal_Harvest/abyssal_harvest.jpg", fichier:"Hors_Maths/Abyssal_Harvest/index.html", disponible:true, horsMaths:true },
+  { id:"abyssal-harvest",     titre:"Abyssal Harvest",         niveau:"Collège",  chapitre:"Programme 6e à 3e",     description:"Plonge, ouvre les coffres en réussissant des exercices du programme de 6e, 5e, 4e ou 3e, et remonte avant la dernière bulle d'air. Fractions, Pythagore, Thalès, équations, trigonométrie.", image:"Hors_Maths/Abyssal_Harvest/abyssal_harvest.jpg", fichier:"Hors_Maths/Abyssal_Harvest/index.html", disponible:true },
   { id:"lecture-musique",     titre:"Lecture Musique",         niveau:"Bonus",    chapitre:"Solfège",               description:"Arcade de lecture de notes en clé de Sol, de Fa et d'Ut. Modes Classique, Infini, Sprint 60 s, changements de clés et jeux personnalisés sauvegardés sur ton compte.", imageClass:"ph-music", icon:"🎼",     fichier:"Hors_Maths/Lecture_Musique/lecture-musique.html",                  disponible:true, secretOnly:true, horsMaths:true },
 
 ];

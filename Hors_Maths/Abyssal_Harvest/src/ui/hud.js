@@ -4,7 +4,7 @@
  */
 import { EVENTS } from '../core/eventBus.js';
 import { MOTION, UI } from '../render/theme.js';
-import { el, icon, number, svg } from './dom.js';
+import { el, icon, number, pearlIcon, svg } from './dom.js';
 
 /** Manomètre : arc de 265° ouvert vers le bas, en unités du dessin (104 × 104). */
 const DIAL = { size: 104, c: 52, r: 38, sweep: 265 };
@@ -134,23 +134,24 @@ export function createHud({ root, toastRoot, bus, sprites, getSettings }) {
     const comboPips = Array.from({ length: 3 }, () => el('span', { class: 'rivet' }));
     const combo = el('div', { class: 'plate combo', hidden: true }, el('span', { text: 'Combo' }), comboValue, el('span', { class: 'rivets' }, comboPips));
     const warning = el('p', { class: 'air__warning', text: 'Remonte', hidden: true });
+    const training = el('p', { class: 'plate training-tag', text: 'Entraînement', hidden: true });
     const depth = el('strong', { class: 'depth__value' });
     const pressure = el('span', { class: 'depth__pressure' });
     const netValue = el('strong');
     const netWeight = el('span', { class: 'net__weight' });
     const netFill = el('span', { class: 'meter__fill' });
     const net = el('div', { class: 'net' },
-      el('div', { class: 'net__line' }, icon(sprites, 'coin', 22), netValue),
+      el('div', { class: 'net__line' }, pearlIcon(sprites, 22), netValue),
       el('div', { class: 'net__line' }, el('span', { class: 'meter' }, netFill), netWeight));
     const board = el('div', { class: 'plate board' },
       el('div', { class: 'depth' }, depth, el('span', { class: 'depth__unit', text: 'm' }), pressure), net);
     const dash = cooldown(sprites, 'fins', 'Élan', 'Espace', thumb('dash'));
     const gear = cooldown(sprites, 'harpoon', 'Outil', 'E', thumb('action'));
     root.replaceChildren(
-      el('div', { class: 'hud__left' }, air, el('div', { class: 'hud__vitals' }, hearts, combo, warning)),
+      el('div', { class: 'hud__left' }, air, el('div', { class: 'hud__vitals' }, hearts, training, combo, warning)),
       board,
       el('div', { class: 'hud__dials' }, dash.node, gear.node));
-    return { dial, air, airValue, airWord, warning, hearts, combo, comboValue, comboPips, depth, pressure, net, netValue, netWeight, netFill, dash, gear };
+    return { dial, air, airValue, airWord, warning, training, hearts, combo, comboValue, comboPips, depth, pressure, net, netValue, netWeight, netFill, dash, gear };
   }
 
   function drawHearts(hp, hpMax) {
@@ -194,6 +195,9 @@ export function createHud({ root, toastRoot, bus, sprites, getSettings }) {
       text('word', ui.airWord, s.breathing && ratio < 0.995 ? '+ air' : 'air');
       if (changed('warning', low)) ui.warning.hidden = !low;
       drawHearts(Math.max(0, s.hp), s.hpMax);
+
+      const training = Boolean(s.training);
+      if (changed('training', training)) ui.training.hidden = !training;
 
       text('depth', ui.depth, String(Math.round(s.depthM)));
       const pressure = Math.round(s.pressure * 10) / 10;

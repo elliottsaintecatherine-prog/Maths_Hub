@@ -48,6 +48,13 @@ def test_competences_envoyees_connues_du_profil():
     envoyees = set(re.findall(r"competence:\s*'(\w+)'", sources))
     envoyees |= set(re.findall(r"^    (\w+): percent\(", lire('Hors_Maths', 'Abyssal_Harvest', 'src', 'meta', 'hub.js'), re.M))
     assert len(envoyees) >= 11, envoyees
+    # Thèmes du collège : chaque thème d'Abyssal Harvest a sa compétence dans la bonne année.
+    themes = lire('Hors_Maths', 'Abyssal_Harvest', 'docs', 'MATHS.md')
+    for classe, annee in (('6e', 'sixieme'), ('5e', 'cinquieme'), ('4e', 'quatrieme'), ('3e', 'troisieme')):
+        ligne = re.search(r'^\| %s \| (.*) \|$' % classe, themes, re.M).group(1)
+        bloc = re.search(r'^  %s: \{.*?^  \},' % annee, arbre, re.M | re.S).group(0)
+        for theme in re.findall(r'`(\w+)`', ligne):
+            assert re.search(r'\b%s: \{' % theme, bloc), (classe, theme)
     for competence in envoyees:
         assert re.search(r'\b%s:\s*\{' % competence, arbre), competence
 

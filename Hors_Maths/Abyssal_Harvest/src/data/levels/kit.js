@@ -185,7 +185,7 @@ export function createKit(solids, seed) {
     })),
     /** [x, y, rareté] libres, à la position exacte. */
     pearls: (list) => list.map(([x, y, rarity]) => ({ x, y, itemId: `pearl_${rarity}` })),
-    chests: (list) => list.map(([x, y, loot, hold = 0.9]) => ({ x, y: floor(x, y), hold, loot })),
+    chests: (list) => list.map(([x, y, loot]) => ({ x, y: floor(x, y), hold: CHEST_HOLD, loot })),
     relic: (x, y, itemId) => ({ x, y: floor(x, y) - LOOT_LIFT, itemId }),
     /** Poche d'air plaquée sous un plafond. */
     airPockets: (list) => list.map(([x, y, r, air]) => ({ x, y: Math.max(ceiling(x, y) + r + 6, r), r, air })),
@@ -264,6 +264,9 @@ export function createKit(solids, seed) {
     }))
   };
 }
+
+/** Maintien de la touche avant que le cadenas ne pose ses exercices (s). */
+const CHEST_HOLD = 0.5;
 
 /** Points à garder dégagés de décor : tout ce qui doit rester lisible. */
 export function keepClear({ clams = [], chests = [], vents = [], relic }) {

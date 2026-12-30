@@ -15,8 +15,21 @@ const HUB_ROOT = new URL('../../../../', import.meta.url);
 const inHub = () => /\/Hors_Maths\/Abyssal_Harvest\//.test(import.meta.url);
 const percent = (value) => Math.round(100 * Math.min(1, Math.max(0, value)));
 
+/** Classe du jeu → année du profil (shared/competences.js). */
+const YEARS = Object.freeze({ '6e': 'sixieme', '5e': 'cinquieme', '4e': 'quatrieme', '3e': 'troisieme' });
+/** Par exercice : +10 réussi, −5 manqué, jamais sous zéro par plongée. Répondre au hasard ne rapporte presque rien. */
+export const POINTS = Object.freeze({ right: 10, wrong: -5 });
+
+/** Compétences de maths : elles comptent même si la plongée est perdue, l'élève a bien répondu. */
+export function mathSkillsOf({ answers = [], grade }) {
+  const points = new Map();
+  for (const { theme, correct } of answers) points.set(theme, (points.get(theme) ?? 0) + (correct ? POINTS.right : POINTS.wrong));
+  return [...points].filter(([, p]) => p > 0)
+    .map(([theme, p]) => ({ annee: YEARS[grade], chapitre: 'programme', competence: theme, points: p }));
+}
+
 /**
- * Compétences exercées pendant une plongée réussie, de 0 à 100 points chacune (voir shared/competences.js).
+ * Compétences de jeu exercées pendant une plongée réussie, de 0 à 100 points chacune (voir shared/competences.js).
  * @param {import('../core/types.js').DiveResult} result
  * @param {{capacity:number, depth:number}} context  capacité du filet, profondeur du biome en px
  */
@@ -90,19 +103,26 @@ export function createHub({ getPseudo, enabled = inHub(), load = loadHubModules 
     enabled,
 
     /**
-     * Inscrit une plongée au classement.
+     * Inscrit une plongée au classement et ses compétences au profil. Une plongée perdue n'envoie que ses maths.
      * @returns {Promise<'online'|'guest'|'offline'|null>} null : rien à inscrire ou hub absent
      */
     async submit(result, context) {
-      if (!enabled || result.outcome !== 'banked' || result.score <= 0) return null;
+      const math = mathSkillsOf(result);
+      const scored = result.outcome === 'banked' && result.score > 0;
+      if (!enabled || result.training || (!scored && !math.length)) return null;
       const modules = await connect();
       if (!modules) return null;
       const { ranking, auth } = modules;
       const user = await userName(auth);
+      const competencies = [...math, ...skillsOf(result, context)];
       try {
+        if (!scored) {
+          if (user) await auth.saveCompetencies(HUB_GAME_ID, competencies);
+          return null;
+        }
         const saved = await ranking.saveScore(
           { name: user ?? (getPseudo() || 'Invité'), score: Math.min(HUB_SCORE.maxScore, result.score), biome: result.levelId },
-          { competencies: skillsOf(result, context), skipOnline: !user }
+          { competencies, skipOnline: !user }
         );
         if (saved.online) return 'online';
         return auth && !user ? 'guest' : 'offline';

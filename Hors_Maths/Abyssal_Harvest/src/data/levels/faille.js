@@ -19,10 +19,10 @@ const relief = [
 ];
 
 /**
- * O2_requis = (prof_max / v_descente + t_recolte + prof_max / v_remontee_chargee) * conso_pression
- *           = (4650 x 1,05 / 302 + 8 + 4650 x 1,05 / 199,3) x 1,60
- *           = (16,2 + 8 + 24,5) x 1,60 = 77,9 s
- * Disponible : 66 s (bouteille 4, palmes 4) + 50,5 s (moitié des poches d'air) = 116,5 s. Ratio 0,67 < 0,75.
+ * O2_requis = (prof_max / v_descente + t_recolte + prof_max / v_remontee_chargee) * conso_pression + air des exercices
+ *           = (4650 x 1,05 / 302 + 8 + 4650 x 1,05 / 199,3) x 1,60 + 9
+ *           = (16,2 + 8 + 24,5) x 1,60 + 9 = 86,9 s, dont 9 s pour les exercices d'un coffre
+ * Disponible : 66 s (bouteille 4, palmes 4) + 50,5 s (moitié des poches d'air) = 116,5 s. Ratio 0,746 < 0,75.
  */
 export const faille = chartLevel({
   id: 'faille', index: 4,
@@ -33,7 +33,7 @@ export const faille = chartLevel({
   pressure: 1.6,
   darkness: { start: 400, full: 2600, max: 0.8 },
   recommended: { oxygen: 4, fins: 4 },
-  unlock: { level: 'fosse', banked: 10000 },
+  unlock: { level: 'fosse', banked: 14000, right: 12 },
   stars: [
     { id: 'faille-relic', label: 'Rapporter le cœur de la forge', type: 'relic', value: 1 },
     { id: 'faille-combo', label: 'Atteindre un combo ×5', type: 'combo', value: 5 },
@@ -61,7 +61,7 @@ export const faille = chartLevel({
   ],
   place: (k) => ({
     clams: k.clams([
-      [440, 380, 'blue'], [740, 500, 'gold'], [2360, 480, 'gold'], [2680, 380, 'blue'], [1170, 1340, 'blue'], [1880, 1340, 'gold'],
+      [440, 380, 'blue'], [2360, 480, 'gold'], [1170, 1340, 'blue'], [1880, 1340, 'gold'],
       [970, 1750, 'gold'], [1660, 1780, 'gold'], [2200, 1770, 'gold'], [650, 2820, 'black'], [1080, 2820, 'black'], [1620, 2840, 'black'],
       [2530, 2840, 'black'], [260, 3480, 'black'], [2920, 3700, 'black'], [1635, 4250, 'mythic'], [420, 4350, 'black'], [2830, 4300, 'black']
     ]),
@@ -71,8 +71,8 @@ export const faille = chartLevel({
       [1330, 3080, 'black'], [2100, 3080, 'black'], [1100, 4380, 'black'], [2080, 4390, 'black'], [1600, 3420, 'black']
     ]),
     chests: k.chests([
-      [1140, 1760, ['treasure_sextant'], 1.6], [800, 2830, ['treasure_idol'], 1.8], [2380, 2830, ['treasure_crown', 'pearl_black'], 1.7],
-      [1080, 4460, ['treasure_idol', 'pearl_black'], 1.9], [2230, 4460, ['treasure_idol', 'pearl_black'], 1.9]
+      [740, 500, ['treasure_sextant']], [2680, 380, ['treasure_amphora', 'pearl_gold']], [1140, 1760, ['treasure_sextant']], [800, 2830, ['treasure_idol']], [2380, 2830, ['treasure_crown', 'pearl_black']],
+      [1080, 4460, ['treasure_idol', 'pearl_black']], [2230, 4460, ['treasure_idol', 'pearl_black']]
     ]),
     relic: k.relic(2100, 4460, 'relic_faille'),
     airPockets: k.airPockets([[1100, 1230, 40, 19], [1240, 1820, 36, 19], [1560, 2380, 44, 21], [640, 3290, 40, 21], [2560, 3320, 40, 21]]),

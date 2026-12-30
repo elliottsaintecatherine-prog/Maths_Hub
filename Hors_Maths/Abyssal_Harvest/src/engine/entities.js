@@ -4,7 +4,8 @@
  * Tout l'état vit dans l'objet rendu par createDive ; dive.sim regroupe l'interne du moteur (roche, hasard,
  * minuteries) et ne concerne ni le rendu ni l'interface.
  */
-import { HIT_AIR, BOAT_ZONE, COMBO, DIVE_ARM_DEPTH_M, O2_LOW, PHYSICS, PX_PER_M, SURFACE_BREATH_RATE } from '../core/config.js';
+import { reward } from '../core/currency.js';
+import { CHALLENGE, HIT_AIR, SCORE_PER_METRE, challengeRules, BOAT_ZONE, COMBO, DIVE_ARM_DEPTH_M, O2_LOW, PHYSICS, PX_PER_M, SURFACE_BREATH_RATE } from '../core/config.js';
 import { EVENTS } from '../core/eventBus.js';
 import { createRng } from '../core/rng.js';
 import { getItem } from '../data/items.js';
@@ -40,7 +41,7 @@ const GOLDEN = Object.freeze({ ttl: 30, hold: 1 });
 /* ------------------------------------------------------------------ Création */
 
 /** @returns {import('../core/types.js').GameState} */
-export function createDive({ level, stats, gear, bus, view, seed = 1 }) {
+export function createDive({ level, stats, gear, bus, view, seed = 1, grade = '6e', training = false }) {
   const rng = createRng(seed);
   const solids = buildSolids(level);
   let lastId = 0;
@@ -51,6 +52,7 @@ export function createDive({ level, stats, gear, bus, view, seed = 1 }) {
 
   const dive = {
     level, stats, gear, bus, time: 0,
+    grade, delta: level.index + 1, training, challenge: null, answers: [],
     player: at('player', spawn.x, spawn.y, R, {
       vx: 0, vy: 0, angle: 0, facing: 1, kick: 0, hp: stats.hpMax, o2: stats.o2Max,
       invuln: 0, dashTime: 0, dashCd: 0, gearCd: 0, breathing: false, weight: 0, net: []
@@ -99,13 +101,13 @@ export function createDive({ level, stats, gear, bus, view, seed = 1 }) {
 }
 
 function makeChest(at, x, y, hold, contents, golden, ttl) {
-  return at('chest', x, y, CHEST.r, { opened: false, progress: 0, golden, ttl, hold, contents, notified: 0 });
+  return at('chest', x, y, CHEST.r, { opened: false, jammed: false, progress: 0, golden, ttl, hold, contents, notified: 0 });
 }
 
 function makeLoot(dive, itemId, x, y, extra) {
   return dive.sim.at('loot', x, y, LOOT.r, {
     itemId, rarity: getItem(itemId).rarity, vx: 0, vy: 0, age: 0, settle: false,
-    floats: false, delay: 0, gain: 0, pulled: false, ...extra
+    floats: false, delay: 0, kept: null, earned: false, pulled: false, ...extra
   });
 }
 
@@ -120,6 +122,7 @@ export function resizeView(dive, view) {
 /** @param {import('../core/types.js').GameState} dive @param {import('../core/types.js').InputState} input */
 export function stepDive(dive, input, dt) {
   if (dive.over) return;
+  if (dive.challenge) { stepChallenge(dive, dt); return; }
   dive.time += dt;
   savePositions(dive);
   tickTimers(dive, dt);
@@ -274,20 +277,22 @@ function isWaiting({ player, stats }, input) {
 }
 
 /**
- * Bonus proportionnés au gain, donc jamais rentables à vide :
- * profondeur = 25 % du gain × (profondeur atteinte / fond) ; sans dégât = 15 % du gain.
+ * Perles et score sont deux comptes séparés.
+ * Score : S = Σ (valeur × combo ×1 à ×5) + 10 × profondeur maximale en mètres ; nul si le filet revient vide.
  */
 function endDive(dive, outcome) {
   if (dive.over) return;
   const { player, combo, tally, level, bus } = dive;
   const banked = outcome === 'banked';
   const gold = banked ? player.net.reduce((sum, item) => sum + item.gain, 0) : 0;
-  const depthBonus = Math.round(gold * 0.25 * Math.min(1, dive.maxDepth / level.world.depth));
-  const cleanBonus = tally.hits === 0 ? Math.round(gold * 0.15) : 0;
+  const scored = banked && player.net.length > 0;
+  const lootScore = scored ? player.net.reduce((sum, item) => sum + item.points, 0) : 0;
+  const depthScore = scored ? Math.round(SCORE_PER_METRE * dive.maxDepth / PX_PER_M) : 0;
   dive.over = true;
   dive.result = {
     levelId: level.id, outcome, items: player.net.map((item) => ({ ...item })), gold,
-    score: gold + depthBonus + cleanBonus, depthBonus, cleanBonus,
+    score: lootScore + depthScore, lootScore, depthScore,
+    grade: dive.grade, delta: dive.delta, training: dive.training, answers: dive.answers.map((a) => ({ ...a })),
     bestCombo: combo.best, maxDepth: dive.maxDepth, time: dive.time, tally: { ...tally }
   };
   if (banked) bus.emit(EVENTS.DEPOSIT, { x: level.boat.x, y: 0, value: gold, count: player.net.length });
@@ -388,17 +393,22 @@ function stepContacts(dive, dt) {
 
 /* ------------------------------------------------------------------ Butin */
 
-/** Gain annoncé au joueur : multiplicateur courant, avant que cette prise ne compte. */
-function collect(dive, itemId, x, y, { gain = 0, weight, value } = {}) {
+/** Gain et points au combo courant, avant que cette prise ne compte. `kept` : objet largué puis repris ;
+ * `earned` : sorti d'un coffre, donc gagné par des exercices, ce que la classe récompense. */
+function collect(dive, itemId, x, y, { kept = null, earned = false, weight, value } = {}) {
   const item = getItem(itemId);
   const { player, combo, bus } = dive;
   const base = value ?? item.value;
-  const carried = { itemId, value: base, gain: gain || base * combo.multiplier, weight: weight ?? item.weight };
+  const carried = {
+    itemId, value: base, weight: weight ?? item.weight,
+    gain: kept?.gain ?? reward(base, { grade: earned ? dive.grade : null, delta: dive.delta, combo: combo.count }),
+    points: kept?.points ?? base * combo.multiplier
+  };
   player.net.push(carried);
   player.weight += carried.weight;
   bus.emit(EVENTS.PICKUP, { x, y, itemId, rarity: item.rarity, value: base, gain: carried.gain, combo: combo.multiplier });
-  // Un objet largué puis repris garde son gain et ne nourrit pas le combo.
-  if (!gain) setCombo(dive, combo.count + 1);
+  // Un objet repris garde ses gains d'origine et ne nourrit pas le combo.
+  if (!kept) setCombo(dive, combo.count + 1);
   return item;
 }
 
@@ -435,8 +445,8 @@ function stepLoot(dive, dt) {
 
 function takeLoot(dive, loot) {
   loot.dead = true;
-  const item = collect(dive, loot.itemId, loot.x, loot.y, { gain: loot.gain });
-  if (item.rarity === 'relic' && !loot.gain) dive.bus.emit(EVENTS.RELIC, { x: loot.x, y: loot.y, itemId: loot.itemId });
+  const item = collect(dive, loot.itemId, loot.x, loot.y, { kept: loot.kept, earned: loot.earned });
+  if (item.rarity === 'relic' && !loot.kept) dive.bus.emit(EVENTS.RELIC, { x: loot.x, y: loot.y, itemId: loot.itemId });
 }
 
 function attract(solids, loot, player, d, dt) {
@@ -472,7 +482,7 @@ function dropBallast(dive) {
   const [item] = player.net.splice(worst, 1);
   player.weight = player.net.reduce((sum, other) => sum + other.weight, 0);
   dive.loot.push(makeLoot(dive, item.itemId, player.x, player.y, {
-    vx: player.vx * 0.2 - player.facing * 40, vy: 70, delay: LOOT.dropDelay, gain: item.gain
+    vx: player.vx * 0.2 - player.facing * 40, vy: 70, delay: LOOT.dropDelay, kept: item
   }));
   dive.tally.ballast++;
   bus.emit(EVENTS.BALLAST, { x: player.x, y: player.y, itemId: item.itemId, gain: item.gain });
@@ -534,17 +544,17 @@ function stepChests(dive, input, dt) {
   let best = CHEST.r + R + CHEST.reach;
   for (const chest of dive.chests) {
     const d = distance(chest.x, chest.y - CHEST.lift, player.x, player.y);
-    if (!chest.opened && d < best) { best = d; target = chest; }
+    if (!chest.opened && !chest.jammed && d < best) { best = d; target = chest; }
   }
   for (const chest of dive.chests) {
     if (chest.ttl !== Infinity && !(chest === target && input.actionHeld)) {
       chest.ttl -= dt;
       if (chest.ttl <= 0) { chest.dead = true; continue; }
     }
-    if (chest.opened) continue;
+    if (chest.opened || chest.jammed) continue;
     if (chest === target && input.actionHeld) chest.progress += dt / chest.hold;
     else if (chest.progress > 0) chest.progress = Math.max(0, chest.progress - (CHEST.release * dt) / chest.hold);
-    if (chest.progress >= 1) openChest(dive, chest);
+    if (chest.progress >= 1) startChallenge(dive, chest);
     notifyProgress(dive, chest);
   }
   return target !== null;
@@ -555,6 +565,63 @@ function notifyProgress({ bus }, chest) {
   if (chest.progress === chest.notified || (!done && Math.abs(chest.progress - chest.notified) < CHEST.notify)) return;
   chest.notified = chest.progress;
   bus.emit(EVENTS.CHEST_PROGRESS, { x: chest.x, y: chest.y, ratio: chest.progress });
+}
+
+/* ------------------------------------------------------------------ Exercices */
+
+/** Le cadenas du coffre : δ exercices. Le moteur ne connaît que le temps et le résultat, jamais les énoncés. */
+function startChallenge(dive, chest) {
+  const { total, limit } = challengeRules(dive.delta);
+  dive.challenge = { chest, delta: dive.delta, index: 0, total, time: limit, limit, status: 'asking' };
+  dive.bus.emit(EVENTS.CHALLENGE_START, { x: chest.x, y: chest.y, delta: dive.delta, total });
+}
+
+/** Le monde est figé ; seul l'air baisse, lentement, et jamais jusqu'à la noyade. Lire une correction est gratuit. */
+function stepChallenge(dive, dt) {
+  const { challenge, player } = dive;
+  savePositions(dive);
+  if (challenge.status !== 'asking') return;
+  dive.time += dt;
+  if (player.o2 > CHALLENGE.reserve) player.o2 = Math.max(CHALLENGE.reserve, player.o2 - CHALLENGE.airPerSecond * dt);
+  challenge.time = Math.max(0, challenge.time - dt);
+  if (challenge.time <= 0) settle(dive, false, true);
+}
+
+function settle(dive, correct, timeout) {
+  const { challenge, bus } = dive;
+  challenge.status = correct ? 'right' : 'wrong';
+  bus.emit(EVENTS.CHALLENGE_ANSWER, { correct, timeout, index: challenge.index, total: challenge.total });
+}
+
+/** `theme` : thème de l'exercice, noté pour le bilan et le profil. À appeler aussi après un temps écoulé, pour le noter. */
+export function answerChallenge(dive, correct, theme) {
+  if (!dive.challenge || dive.over) return;
+  const { challenge } = dive;
+  if (challenge.noted === challenge.index) return;
+  const late = challenge.status === 'wrong';
+  if (challenge.status === 'right') return;
+  challenge.noted = challenge.index;
+  dive.answers.push({ theme, correct: correct && !late });
+  if (!late) settle(dive, correct, false);
+}
+
+export function nextChallenge(dive) {
+  const { challenge, player, bus } = dive;
+  if (!challenge || challenge.status === 'asking') return;
+  const { chest, status } = challenge;
+  if (status === 'right' && ++challenge.index < challenge.total) {
+    challenge.time = challenge.limit;
+    challenge.status = 'asking';
+    return;
+  }
+  dive.challenge = null;
+  // Le temps de se resituer : rien ne peut mordre juste au retour.
+  player.invuln = Math.max(player.invuln, CHALLENGE.graceAfter);
+  // Un coffre ouvert au dernier souffle ne doit pas noyer juste après la lecture.
+  player.o2 = Math.max(player.o2, Math.min(CHALLENGE.reserve, dive.stats.o2Max));
+  if (status === 'right') openChest(dive, chest);
+  else { chest.jammed = true; chest.progress = 0; if (chest.golden) chest.ttl = 5; }
+  bus.emit(EVENTS.CHALLENGE_END, { x: chest.x, y: chest.y, success: status === 'right' });
 }
 
 function openChest(dive, chest) {
@@ -570,7 +637,7 @@ function openChest(dive, chest) {
     const a = -Math.PI / 2 + (n > 1 ? i / (n - 1) - 0.5 : 0) * 1.75;
     const speed = dive.sim.rng.range(190, 240);
     dive.loot.push(makeLoot(dive, itemId, start.x, start.y, {
-      vx: Math.cos(a) * speed, vy: Math.sin(a) * speed, delay: LOOT.ejectDelay
+      vx: Math.cos(a) * speed, vy: Math.sin(a) * speed, delay: LOOT.ejectDelay, earned: true
     }));
   });
   dive.bus.emit(EVENTS.CHEST_OPEN, { x: chest.x, y: chest.y, golden: chest.golden });

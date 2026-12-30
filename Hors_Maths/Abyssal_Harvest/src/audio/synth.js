@@ -588,6 +588,16 @@ export function createAudio({ bus, getSettings, createContext = defaultContext }
         s.tone({ type: 'triangle', hz: 210 + 160 * ratio, a: 0.002, d: 0.05, g: 0.13 });
       });
     },
+    [EVENTS.CHALLENGE_START]: () => play({ clear: true, echo: 0.1 }, (s) => {
+      clink(s, 0, 0.09);
+      clink(s, 0.09, 0.07);
+      bell(s, 392, { at: 0.12, g: 0.07, d: 0.4 });
+    }),
+    // Une erreur sonne doucement : on apprend, on n'est pas puni.
+    [EVENTS.CHALLENGE_ANSWER]: ({ correct }) => play({ clear: true, echo: 0.1 }, (s) => {
+      if (correct) [587.3, 880].forEach((hz, i) => bell(s, hz, { at: i * 0.09, g: 0.12, d: 0.5 }));
+      else bell(s, 293.7, { g: 0.09, d: 0.5 });
+    }),
     [EVENTS.CHEST_OPEN]: ({ golden }) => play({ clear: true, echo: 0.16 }, (s) => {
       creak(s, { hz: 52, to: 96, d: 0.3, g: 0.18, f: 760 });
       thud(s, { at: 0.26, hz: 140, g: 0.3, d: 0.16 });

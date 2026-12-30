@@ -13,10 +13,10 @@ const relief = [
 ];
 
 /**
- * O2_requis = (prof_max / v_descente + t_recolte + prof_max / v_remontee_chargee) * conso_pression
- *           = (1040 x 1,66 / 200 + 5 + 1040 x 1,66 / 132) x 1,00
- *           = (8,6 + 5 + 13,1) x 1,00 = 26,7 s
- * Disponible : 20 s (bouteille 0, palmes 0) + 16 s (moitié des poches d'air) = 36 s. Ratio 0,74 < 0,75.
+ * O2_requis = (prof_max / v_descente + t_recolte + prof_max / v_remontee_chargee) * conso_pression + air des exercices
+ *           = (1040 x 1,66 / 200 + 3 + 1040 x 1,66 / 132) x 1,00 + 3
+ *           = (8,6 + 3 + 13,1) x 1,00 + 3 = 27,7 s, dont 3 s pour les exercices d'un coffre
+ * Disponible : 20 s (bouteille 0, palmes 0) + 17,5 s (moitié des poches d'air) = 37,5 s. Ratio 0,739 < 0,75.
  */
 export const lagon = chartLevel({
   id: 'lagon', index: 0,
@@ -47,17 +47,17 @@ export const lagon = chartLevel({
   ],
   place: (k) => ({
     clams: k.clams([
-      [430, 200, 'white'], [860, 250, 'white'], [1140, 560, 'white'], [1310, 560, 'white'], [1575, 700, 'blue'],
-      [2000, 340, 'white'], [2170, 320, 'white'], [2290, 860, 'blue'], [2600, 900, 'white'], [2470, 540, 'gold'],
+      [430, 200, 'white'], [860, 250, 'white'], [1140, 560, 'white'], [1575, 700, 'blue'],
+      [2000, 340, 'white'], [2170, 320, 'white'], [2290, 860, 'blue'], [2470, 540, 'gold'],
       [2720, 900, 'blue'], [2920, 880, 'gold']
     ]),
     pearls: [
       ...k.pearls([[1650, 250, 'white'], [1610, 330, 'white'], [1565, 404, 'white'], [520, 240, 'white'], [800, 270, 'white'],
         [960, 540, 'blue'], [1600, 640, 'blue'], [2230, 660, 'blue'], [2850, 330, 'white'], [2300, 760, 'white'], [3010, 470, 'blue'], [1000, 230, 'white'], [2640, 300, 'white'], [2200, 240, 'white'], [340, 150, 'white']])
     ],
-    chests: k.chests([[910, 570, ['treasure_coins', 'pearl_white']], [2350, 880, ['treasure_coins', 'pearl_blue']]]),
+    chests: k.chests([[1310, 560, ['treasure_coins']], [2600, 900, ['treasure_coins', 'pearl_white']], [910, 570, ['treasure_coins', 'pearl_white']], [2350, 880, ['treasure_coins', 'pearl_blue']]]),
     relic: k.relic(3040, 780, 'relic_lagon'),
-    airPockets: k.airPockets([[1560, 640, 34, 14], [2850, 860, 36, 18]]),
+    airPockets: k.airPockets([[1560, 640, 34, 16], [2850, 860, 36, 19]]),
     currents: [],
     kelp: [...k.forest(290, 480, 160, 40, 60, 110), ...k.forest(1070, 1300, 560, 42, 60, 105), ...k.forest(2570, 2760, 900, 40, 120, 230)],
     mines: [], vents: [],
@@ -77,7 +77,7 @@ export const lagon = chartLevel({
       { x: 1560, y: 100, text: 'Nage avec {move}. À court d’air ? Remonte respirer.' },
       { x: 1310, y: 330, text: 'Une palourde s’ouvre, respire, puis tremble. Sers-toi avant.' },
       { x: 2220, y: 90, text: 'Une piqûre te coûte de l’air. {dash} pour filer.' },
-      { x: 1200, y: 480, text: 'Reste près du coffre et maintiens {act}.' },
+      { x: 1200, y: 480, text: 'Un coffre ? Maintiens {act}, puis réponds.' },
       { x: 1900, y: 210, text: 'Filet trop lourd ? {drop} largue l’objet le moins cher.' },
       { x: 1310, y: 90, text: 'Ton butin ne compte qu’une fois remonté au bateau.' }
     ],

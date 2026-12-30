@@ -16,7 +16,7 @@ export const EVENTS = Object.freeze({
   AIR: 'player:air',                  // { x, y, kind }         kind : 'surface' | 'pocket' (début d'inspiration)
   WALL: 'player:wall',                // { x, y, speed }
   // Butin
-  PICKUP: 'loot:pickup',              // { x, y, itemId, rarity, value, gain, combo }  gain = value × combo
+  PICKUP: 'loot:pickup',              // { x, y, itemId, rarity, value, gain, combo }  gain : perles (voir core/currency.js)
   NET_FULL: 'loot:full',              // { x, y }
   BALLAST: 'loot:ballast',            // { x, y, itemId, gain }
   COMBO: 'combo:change',              // { x, y, combo, previous }  combo 1..5
@@ -25,6 +25,9 @@ export const EVENTS = Object.freeze({
   CLAM_WARN: 'clam:warn',             // { x, y }               tremblement, juste avant la fermeture
   CLAM_SHUT: 'clam:shut',             // { x, y, caught }
   CHEST_PROGRESS: 'chest:progress',   // { x, y, ratio }
+  CHALLENGE_START: 'challenge:start', // { x, y, delta, total }  un coffre pose ses exercices, le monde se fige
+  CHALLENGE_ANSWER: 'challenge:answer', // { correct, timeout, index, total }
+  CHALLENGE_END: 'challenge:end',     // { x, y, success }
   CHEST_OPEN: 'chest:open',           // { x, y, golden }
   RELIC: 'relic:found',               // { x, y, itemId }
   MINE_ARM: 'mine:arm',               // { x, y }

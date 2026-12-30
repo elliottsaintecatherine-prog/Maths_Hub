@@ -12,10 +12,10 @@ const relief = [
 ];
 
 /**
- * O2_requis = (prof_max / v_descente + t_recolte + prof_max / v_remontee_chargee) * conso_pression
- *           = (1950 x 1,31 / 224 + 6 + 1950 x 1,31 / 147,8) x 1,10
- *           = (11,4 + 6 + 17,3) x 1,10 = 38,2 s
- * Disponible : 30 s (bouteille 1, palmes 1) + 21,5 s (moitié des poches d'air) = 51,5 s. Ratio 0,74 < 0,75.
+ * O2_requis = (prof_max / v_descente + t_recolte + prof_max / v_remontee_chargee) * conso_pression + air des exercices
+ *           = (1950 x 1,31 / 224 + 3 + 1950 x 1,31 / 147,8) x 1,10 + 5,4
+ *           = (11,4 + 3 + 17,3) x 1,10 + 5,4 = 40,3 s, dont 5,4 s pour les exercices d'un coffre
+ * Disponible : 30 s (bouteille 1, palmes 1) + 24 s (moitié des poches d'air) = 54 s. Ratio 0,745 < 0,75.
  */
 export const kelp = chartLevel({
   id: 'kelp', index: 1,
@@ -26,7 +26,7 @@ export const kelp = chartLevel({
   pressure: 1.1,
   darkness: { start: 700, full: 1900, max: 0.4 },
   recommended: { oxygen: 1, fins: 1 },
-  unlock: { level: 'lagon', banked: 350 },
+  unlock: { level: 'lagon', banked: 450, right: 3 },
   stars: [
     { id: 'kelp-relic', label: 'Rapporter le masque du passeur', type: 'relic', value: 1 },
     { id: 'kelp-combo', label: 'Atteindre un combo ×4', type: 'combo', value: 4 },
@@ -50,8 +50,8 @@ export const kelp = chartLevel({
   ],
   place: (k) => ({
     clams: k.clams([
-      [420, 440, 'white'], [710, 500, 'blue'], [930, 500, 'white'], [420, 1000, 'blue'], [660, 1000, 'gold'], [930, 1000, 'blue'],
-      [1310, 1340, 'blue'], [1690, 1100, 'gold'], [2200, 660, 'blue'], [2800, 660, 'white'], [3130, 500, 'blue'], [2250, 1180, 'blue'],
+      [420, 440, 'white'], [710, 500, 'blue'], [420, 1000, 'blue'], [660, 1000, 'gold'], [930, 1000, 'blue'],
+      [1310, 1340, 'blue'], [1690, 1100, 'gold'], [2200, 660, 'blue'], [3130, 500, 'blue'], [2250, 1180, 'blue'],
       [2720, 1180, 'gold'], [1400, 1780, 'blue'], [1980, 1780, 'gold'], [2400, 1780, 'blue'], [2920, 1700, 'gold']
     ]),
     pearls: k.pearls([
@@ -59,9 +59,11 @@ export const kelp = chartLevel({
       [1620, 520, 'white'], [1400, 1120, 'blue'], [2300, 560, 'blue'], [2660, 480, 'white'], [2820, 600, 'blue'], [2512, 930, 'gold'],
       [1640, 1790, 'gold'], [1960, 1420, 'blue'], [3040, 1180, 'blue'], [200, 800, 'blue'], [770, 840, 'blue']
     ]),
-    chests: k.chests([[250, 980, ['treasure_coins', 'pearl_gold']], [2460, 1240, ['treasure_amphora']], [2140, 1760, ['treasure_coins', 'pearl_blue']]]),
+    chests: k.chests([
+      [930, 500, ['treasure_coins']], [2800, 660, ['treasure_coins', 'pearl_blue']], [250, 980, ['treasure_coins', 'pearl_gold']], [2460, 1240, ['treasure_amphora']], [2140, 1760, ['treasure_coins', 'pearl_blue']]
+    ]),
     relic: k.relic(2700, 1760, 'relic_kelp'),
-    airPockets: k.airPockets([[770, 860, 38, 15], [2800, 1120, 34, 12], [2480, 1660, 40, 16]]),
+    airPockets: k.airPockets([[770, 860, 38, 17], [2800, 1120, 34, 13], [2480, 1660, 40, 18]]),
     currents: [
       { x: 1070, y: 620, w: 900, h: 260, fx: 260, fy: 0, period: 9, active: 4, phase: 0 },
       { x: 1240, y: 1440, w: 760, h: 220, fx: -240, fy: 0, period: 10, active: 4.5, phase: 4 }

@@ -23,6 +23,20 @@
     <div id="toasts" class="toasts" role="status" aria-live="polite"></div>
   </main>
   <noscript>Abyssal Harvest a besoin de JavaScript pour fonctionner.</noscript>
-  <script type="module" src="src/main.js"></script>
+  <script>
+    // Coupure pendant le chargement : sans ce message, l'écran resterait vide.
+    function chargementRate() {
+      const boite = document.createElement('p');
+      boite.className = 'load-error';
+      boite.textContent = 'Connexion perdue pendant le chargement. ';
+      const bouton = document.createElement('button');
+      bouton.type = 'button';
+      bouton.textContent = 'Recharger';
+      bouton.onclick = () => location.reload();
+      boite.append(bouton);
+      document.body.append(boite);
+    }
+  </script>
+  <script type="module" src="src/main.js" onerror="chargementRate()"></script>
 </body>
 </html>

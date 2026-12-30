@@ -358,7 +358,10 @@ export function createSprites({ assets }) {
       // Tranches horizontales : la cloche reste ferme, les filaments ondulent.
       const h = (s.worldWidth * s.h) / s.w, n = 9;
       const x0 = -s.pivot[0] * s.worldWidth, y0 = -s.pivot[1] * h;
-      for (let i = 0; i < n; i++) {
+      // Cloche d'un seul tenant : découpée, elle laisserait voir les jointures.
+      const bell = 4;
+      g.drawImage(s.img, 0, 0, s.w, (bell * s.h) / n + 1, x0, y0, s.worldWidth, (bell * h) / n + h / s.h);
+      for (let i = bell; i < n; i++) {
         const k = clamp((i / n - 0.45) / 0.55, 0, 1), k2 = clamp(((i + 1) / n - 0.45) / 0.55, 0, 1);
         const a = stunned || env.calm ? 0 : k * 6 * Math.sin(e.anim * 1.2 - k * 3), b = stunned || env.calm ? 0 : k2 * 6 * Math.sin(e.anim * 1.2 - k2 * 3);
         g.save();

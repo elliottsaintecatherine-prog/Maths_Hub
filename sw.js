@@ -13,7 +13,10 @@ const DELAI_RESEAU_MS = 5000;
 
 const SOCLE = [
   './', 'index.html', 'login.html', 'profile.html', 'economy.js', 'auth/supabase.js',
-  'manifest.webmanifest', 'app/pwa.js', 'app/icones/icone-192.png'
+  'manifest.webmanifest', 'app/pwa.js', 'app/icones/icone-192.png',
+  // Vignettes du hub : elles se chargent avant que ce fichier ne prenne la main.
+  'Le_Voleur/le_voleur.png', 'Vecthorreur/vecthorreur.png', 'neural_knockout/neural_knockout.png',
+  'Trigo-reflex/trigo_reflex_thumbnail.png', 'Hors_Maths/Abyssal_Harvest/abyssal_harvest.jpg'
 ];
 const HOTES_STATIQUES = new Set(['cdn.jsdelivr.net', 'unpkg.com', 'fonts.googleapis.com', 'fonts.gstatic.com']);
 const MEDIAS = /\.(png|jpe?g|webp|gif|svg|ico|mp3|wav|ogg|m4a|woff2?|ttf)$/i;
@@ -54,28 +57,51 @@ async function garder(request, response) {
 
 const enCache = async (request) => (await caches.open(CACHE)).match(cle(request));
 
+/**
+ * Une page et son code viennent d'une seule version : tout du réseau, ou tout de la copie.
+ * Le code reçu n'est gardé qu'une fois la page complète, d'un bloc.
+ */
+const pages = new Map(); // id de la page -> { connue, copie, recus, enCours, rate }
+const CALME_MS = 1500;
+const pageDe = (event) => {
+  const navigation = event.request.mode === 'navigate';
+  const id = navigation ? event.resultingClientId : event.clientId;
+  // Une navigation repart toujours de zéro (certains navigateurs ne donnent pas d'identifiant).
+  if (navigation || !pages.has(id)) pages.set(id, { connue: navigation, copie: false, recus: new Map(), enCours: 0, rate: false });
+  if (pages.size > 12) pages.delete(pages.keys().next().value);
+  return pages.get(id);
+};
+
+async function valider(page) {
+  await new Promise((resolve) => setTimeout(resolve, CALME_MS));
+  if (page.enCours || page.rate || !page.recus.size) return;
+  const lot = [...page.recus];
+  page.recus.clear();
+  for (const [request, response] of lot) await garder(request, response);
+}
+
 async function reseauDabord(event) {
   const { request } = event;
-  const copie = enCache(request);
-  const reseau = fetch(request).then((response) => {
-    event.waitUntil(garder(request, response.clone()));
+  const page = pageDe(event);
+  const navigation = request.mode === 'navigate';
+  const copie = await enCache(request).catch(() => undefined);
+  if (page.copie && copie) return copie;
+  page.enCours++;
+  const reseau = fetch(request, { cache: 'no-cache' }).then((response) => {
+    if (!page.copie) page.recus.set(request, response.clone());
     return response;
-  });
-  reseau.catch(() => {});
-  const delai = new Promise((resolve) => setTimeout(resolve, DELAI_RESEAU_MS));
-  try {
-    const premier = await Promise.race([reseau, delai]);
-    if (premier) return premier;
-    return (await copie) ?? await reseau;
-  } catch (erreur) {
-    const secours = await copie;
-    if (secours) return secours;
-    if (request.mode === 'navigate') {
-      const accueil = await (await caches.open(CACHE)).match(new URL('index.html', self.registration.scope).href);
-      if (accueil) return Response.redirect(new URL('index.html', self.registration.scope).href);
-    }
-    throw erreur;
-  }
+  }, (erreur) => { page.rate = true; throw erreur; }).finally(() => { page.enCours--; });
+  event.waitUntil(reseau.then(() => valider(page), () => {}));
+  // Seule la page elle-même peut basculer sur la copie : ses modules suivent son choix.
+  // Exception : ce fichier a été relancé par le navigateur et a oublié le choix de la page.
+  if (!navigation) return page.connue || !copie ? reseau : reseau.catch(() => copie);
+  const delai = new Promise((resolve) => setTimeout(resolve, copie ? DELAI_RESEAU_MS : 60000));
+  const premier = await Promise.race([reseau.catch(() => null), delai]);
+  if (premier) return premier;
+  if (copie) { page.copie = true; page.recus.clear(); return copie; }
+  const accueil = new URL('index.html', self.registration.scope).href;
+  if (await (await caches.open(CACHE)).match(accueil)) return Response.redirect(`${accueil}?horsligne=1`);
+  return reseau;
 }
 
 async function copieDabord(event) {

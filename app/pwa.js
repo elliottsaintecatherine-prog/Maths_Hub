@@ -9,6 +9,10 @@
       .catch((erreur) => console.warn('[app] Mode hors ligne indisponible :', erreur.message));
   }
 
+  // Renvoi du service worker : le jeu demandé n'a jamais été ouvert en ligne sur cet appareil.
+  const avis = document.getElementById('hors-ligne');
+  if (avis && new URLSearchParams(location.search).has('horsligne')) avis.hidden = false;
+
   const bandeau = document.getElementById('installer');
   if (!bandeau) return;
   const texte = document.getElementById('installer-texte');

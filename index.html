@@ -2,7 +2,7 @@
 <html lang="fr" data-theme="dark">
 <head>
 <meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>Scolaris — Apprendre les maths en jouant</title>
 <link rel="manifest" href="manifest.webmanifest">
 <meta name="theme-color" content="#111214">
@@ -162,6 +162,15 @@ a { text-decoration:none; color:inherit; }
 .guest-hint { font-size:11px; color:var(--text-muted); }
 
 
+/* Doigts : cibles de 44 px au moins */
+@media (pointer:coarse) {
+  .filter,.search-input,.btn-login,.btn-profile,.btn-logout,.donate-btn,.shop-buy { min-height:44px; }
+  .btn-icon,.shop-close,.installer-non { width:44px; height:44px; }
+  .btn-toggle { min-width:44px; min-height:44px; justify-content:center; }
+  #theme-btn { line-height:42px !important; }
+  .search-input { font-size:16px; }  /* en dessous, iOS zoome à la saisie */
+}
+
 /* RESPONSIVE */
 @media (max-width:600px) {
   .navbar,.hero { padding-left:16px; padding-right:16px; }
@@ -224,9 +233,10 @@ a { text-decoration:none; color:inherit; }
       <span class="guest-hint">Mode invité — tes scores ne seront pas sauvegardés en ligne</span>
     </div>
 
+    <p class="installer" id="hors-ligne" role="status" hidden>Pas de connexion. Ouvre ce jeu une fois en ligne&nbsp;: il restera ensuite jouable hors ligne.</p>
     <!-- Affiché par app/pwa.js quand le navigateur permet l'installation -->
     <div class="installer" id="installer" hidden>
-      <p id="installer-texte">Installe Maths Hub sur ton appareil&nbsp;: tes jeux en plein écran, même hors ligne.</p>
+      <p id="installer-texte">Installe Maths Hub sur ton appareil&nbsp;: tes jeux en plein écran, et hors ligne une fois ouverts.</p>
       <button class="btn-login" id="installer-btn">Installer</button>
       <button class="installer-non" id="installer-non" aria-label="Ne plus proposer">✕</button>
     </div>

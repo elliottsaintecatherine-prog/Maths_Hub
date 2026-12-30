@@ -530,7 +530,7 @@ input[type="text"] { width: 100%; min-height: 44px; padding: 4px 12px; font-weig
   .logpage { grid-template-columns: 1.1fr 1fr; min-height: 0; padding: 14px 20px; }
   .hud { --edge: 10px; --dial: 88px; }
   /* Loin de « Lest », que le pouce presse sans regarder. */
-  .touch__btn--pause { top: calc(10px + var(--safe-t)); right: calc(172px + var(--safe-r)); }
+  .touch__btn--pause { top: calc(10px + var(--safe-t)); right: calc(186px + var(--safe-r)); }
   .toast, .game:has(.touch:not([hidden])) .toast { top: calc(94px + var(--safe-t)); right: calc(190px + var(--safe-r)); }
   .sheet__go p { padding-right: 20px; }
 }
@@ -563,3 +563,11 @@ input[type="text"] { width: 100%; min-height: 44px; padding: 4px 12px; font-weig
   *, *::before, *::after { animation-duration: 0.14s !important; animation-iteration-count: 1 !important; transition-duration: 0.01s !important; }
   .step.is-in, .stamp.is-in, .toast { animation-name: appear; }
 }
+
+/* Étiquette de succès pendant une plongée au doigt : ni sur le combo, ni sur la distance du bateau */
+@media (orientation: portrait) { .game:has(.touch:not([hidden])) .toast { top: calc(300px + var(--safe-t)); } }
+@media (max-height: 500px) { .game:has(.touch:not([hidden])) .toast { max-width: min(300px, 45vw); } }
+
+/* Chargement interrompu (voir index.html) */
+.load-error { position: fixed; inset: 0; margin: auto; width: min(340px, 86vw); height: fit-content; padding: 24px; text-align: center; background: #f1e6cb; color: #1b2830; border: 3px solid #1b2830; font: 700 18px/1.4 system-ui, sans-serif; }
+.load-error button { display: block; margin: 16px auto 0; min-height: 48px; padding: 0 24px; background: #c0923f; color: inherit; border: 3px solid #1b2830; font: inherit; cursor: pointer; }

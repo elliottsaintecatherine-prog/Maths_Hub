@@ -1,5 +1,8 @@
 # Abyssal Harvest
 
+**Un jeu de plongée pour apprendre les maths du collège** : chaque coffre s'ouvre en réussissant des exercices du
+programme de 6e, 5e, 4e ou 3e, au choix de l'élève.
+
 Jeu de plongée jouable dans le navigateur. Remplis ton filet, puis regagne le bateau avant la dernière bulle d'air :
 tant que le butin n'est pas à bord, il peut être perdu. La bouteille de départ ne tient que 20 secondes, et chaque coup
 reçu en vide une partie : remonte respirer aussi souvent qu'il le faut.
@@ -17,6 +20,24 @@ python3 -m http.server 8000   # puis http://localhost:8000
 
 Aucune installation, aucune dépendance, aucune connexion nécessaire.
 
+## Les maths
+
+| Biome | δ | Exercices par coffre | Temps par exercice | Perles |
+|---|---|---|---|---|
+| Lagon & récif | 1 | 1 | 60 s | ×1 |
+| Forêt de kelp | 2 | 2 | 54 s | ×1,15 |
+| Cimetière d'épaves | 3 | 3 | 48 s | ×1,3 |
+| Fosse bioluminescente | 4 | 4 | 42 s | ×1,5 |
+| Faille volcanique | 5 | 5 | 36 s | ×1,7 |
+
+- La classe règle le contenu et multiplie les perles : 6e ×1, 5e ×1,1, 4e ×1,2, 3e ×1,3.
+- Une erreur ferme le coffre pour cette plongée et affiche la méthode. Elle ne coûte ni cœur ni perles.
+- Pendant un exercice, le monde est figé et l'air baisse dix fois moins vite, sans jamais noyer.
+- **Entraînement** : tous les biomes sont ouverts, rien n'est gagné ni perdu.
+- Les exercices réussis alimentent les compétences de la classe sur le profil du Maths Hub.
+
+Règles et contrat des exercices : `docs/MATHS.md`. Équilibrage : `docs/BALANCE.md`.
+
 ## Touches
 
 | Action | Clavier | Souris / tactile |
@@ -32,17 +53,18 @@ Sur un clavier AZERTY, `Q` sert à nager vers la gauche : le lest se largue donc
 
 ## Données et vie privée
 
-Toute la progression (or, améliorations, musée, réglages) reste dans le `localStorage` du navigateur.
+Toute la progression (perles, améliorations, musée, réglages) reste dans le `localStorage` du navigateur.
 
 **Classement et compétences du Maths Hub** (`src/meta/hub.js`) : après une plongée réussie, un élève connecté au hub
 envoie son score et ses points de compétences sous son compte, comme dans les autres jeux. Un invité n'envoie rien : son
 score reste dans le classement de l'appareil. Le jeu servi seul, hors du hub, n'a pas de classement.
 
-| Compétence (araignée du profil, « Transversal ») | Points par plongée, sur 100 |
+| Compétence du profil | Points |
 |---|---|
-| Gérer une ressource | part du filet remplie |
-| Évaluer un risque | profondeur atteinte, moins 25 % par coup reçu |
-| Réagir vite | esquives, prédateurs étourdis, combo |
+| Thèmes de 6e à 3e | 10 par exercice réussi, même si la plongée est perdue |
+| Transversal : gérer une ressource | part du filet remplie, sur 100 |
+| Transversal : évaluer un risque | profondeur atteinte, moins 25 % par coup reçu, sur 100 |
+| Transversal : réagir vite | esquives, prédateurs étourdis, combo, sur 100 |
 
 Si plusieurs jeux travaillent la même compétence, le profil affiche la moyenne (`shared/competences.js`).
 
@@ -56,6 +78,7 @@ Le serveur doit autoriser l'origine du jeu (CORS) et répondre par un code 2xx. 
 
 | Commande | Effet |
 |---|---|
+| `node tools/balance/simulate.mjs` | rapport d'équilibrage (60 combinaisons, 10 000 plongées chacune) |
 | `npm test` | tests des niveaux, du moteur et de la progression (Node 22, sans installation) |
 | `blender -b -P tools/blender/generate_assets.py` | régénère les 15 sprites et `assets/manifest.json` (Blender 4) |
 

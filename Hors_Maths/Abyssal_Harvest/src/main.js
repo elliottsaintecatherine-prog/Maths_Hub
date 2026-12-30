@@ -1,10 +1,11 @@
 /** Abyssal Harvest : point d'entrée. Seul fichier qui relie le moteur, le rendu, l'audio et l'interface. */
+import { createDeck } from './data/questions/index.js';
 import { LEADERBOARD_URL, LEADERBOARD_TIMEOUT_MS, GAME_VERSION, PX_PER_M, O2_LOW, COMBO, PHYSICS, DEBUG } from './core/config.js';
 import { createEventBus, EVENTS } from './core/eventBus.js';
 import { createAssets } from './core/assets.js';
 import { createInput } from './core/input.js';
 import { getLevel } from './data/levels.js';
-import { createDive, stepDive, abandonDive, resizeView } from './engine/entities.js';
+import { createDive, stepDive, abandonDive, resizeView, answerChallenge, nextChallenge } from './engine/entities.js';
 import { createLoop } from './engine/loop.js';
 import { createRenderer } from './render/renderer.js';
 import { createSprites } from './render/sprites.js';
@@ -13,6 +14,7 @@ import { createStorage } from './meta/storage.js';
 import { createProgression } from './meta/progression.js';
 import { createHub } from './meta/hub.js';
 import { createLeaderboard } from './meta/leaderboard.js';
+import { createExercisePanel } from './ui/exercise.js';
 import { createHud } from './ui/hud.js';
 import { createMenus } from './ui/menus.js';
 
@@ -40,6 +42,10 @@ let mode = 'title';
 /** @type {import('./core/types.js').GameState|null} */
 let dive = null;
 let lastLevel = 'lagon';
+let lastTraining = false;
+/** Tire les exercices de la plongée en cours, sans répétition. */
+let deck = null;
+let exercise = null;
 let titleTime = 0;
 let endTimer = 0;
 let touchUsed = matchMedia('(pointer: coarse)').matches;
@@ -51,7 +57,7 @@ const menus = createMenus({
   actions: {
     startDive,
     resume: resumeDive,
-    restart: () => startDive(lastLevel),
+    restart: () => startDive(lastLevel, { training: lastTraining }),
     abandon() {
       if (!dive || dive.over) return;
       abandonDive(dive);
@@ -61,10 +67,44 @@ const menus = createMenus({
   }
 });
 
+const exercises = createExercisePanel({
+  root: $('exercise'), bus, getSettings,
+  actions: {
+    answer: (correct, theme) => { if (dive && mode === 'dive') answerChallenge(dive, correct, theme); },
+    next() {
+      if (!dive || mode !== 'dive') return;
+      nextChallenge(dive);
+      if (dive.challenge) showExercise(); else closeExercise();
+    }
+  }
+});
+
+function showExercise() {
+  const { delta, index, total, limit } = dive.challenge;
+  exercise = deck.next();
+  input.clear();
+  touch.hidden = true;
+  exercises.show({ exercise, index, total, limit, delta, grade: dive.grade, training: dive.training });
+}
+
+function closeExercise() {
+  exercise = null;
+  exercises.hide();
+  input.clear();
+  touch.hidden = !touchUsed || mode !== 'dive';
+}
+
+bus.on(EVENTS.CHALLENGE_START, showExercise);
+bus.on(EVENTS.CHALLENGE_ANSWER, ({ correct, timeout }) => {
+  // Temps écoulé : personne n'a répondu, on note quand même le thème manqué.
+  if (timeout) answerChallenge(dive, false, exercise.theme);
+  exercises.reveal({ correct, timeout });
+});
+
 const input = createInput({
   surface: canvas,
   touchRoot: touch,
-  isPlaying: () => mode === 'dive',
+  isPlaying: () => mode === 'dive' && !dive?.challenge,
   getSettings,
   toDiver(clientX, clientY) {
     if (!dive) return null;
@@ -79,7 +119,7 @@ const input = createInput({
     mute: () => progression.setSettings({ muted: !getSettings().muted }),
     touch() {
       touchUsed = true;
-      touch.hidden = mode !== 'dive';
+      touch.hidden = mode !== 'dive' || Boolean(dive?.challenge);
     }
   }
 });
@@ -135,6 +175,7 @@ function updateSnapshot() {
   snapshot.boatDx = level.boat.x - player.x;
   snapshot.boatDy = -player.y;
   snapshot.boatHold = dive.boatHold;
+  snapshot.training = dive.training;
 }
 
 const audioState = { depthRatio: 0, o2Low: false, o2Ratio: 1, paused: false };
@@ -154,6 +195,7 @@ const loop = createLoop({
     renderer.render(dive, dive.over ? 1 : alpha, frameDt);
     updateSnapshot();
     hud.update(snapshot);
+    if (dive.challenge && mode === 'dive') exercises.tick(dive.challenge.time, dive.challenge.limit);
     audioState.depthRatio = Math.max(0, dive.player.y) / dive.level.world.depth;
     audioState.o2Low = snapshot.o2Low && !dive.over;
     audioState.o2Ratio = snapshot.o2 / snapshot.o2Max;
@@ -163,15 +205,18 @@ const loop = createLoop({
   }
 });
 
-function startDive(levelId) {
-  if (!progression.isUnlocked(levelId)) return;
+function startDive(levelId, { training = false } = {}) {
+  // L'entraînement ouvre tous les lieux : il ne rapporte et ne coûte rien.
+  if (!training && !progression.isUnlocked(levelId)) return;
   lastLevel = levelId;
+  lastTraining = training;
   const level = getLevel(levelId);
   input.clear();
-  dive = createDive({
-    level, stats: progression.stats(), gear: progression.save.gear, bus,
-    view: renderer.view, seed: (Math.random() * 2 ** 32) >>> 0
-  });
+  const seed = (Math.random() * 2 ** 32) >>> 0;
+  const { grade, gear } = progression.save;
+  deck = createDeck({ grade, biome: levelId, seed });
+  closeExercise();
+  dive = createDive({ level, stats: progression.stats(), gear, bus, view: renderer.view, seed, grade, training });
   renderer.setLevel(level);
   audio.setScene('dive', levelId);
   menus.hide();
@@ -195,8 +240,8 @@ function resumeDive() {
   if (mode !== 'paused') return;
   menus.hide();
   input.clear();
-  touch.hidden = !touchUsed;
   mode = 'dive';
+  touch.hidden = !touchUsed || Boolean(dive.challenge);
   loop.resume();
 }
 
@@ -211,6 +256,7 @@ function finishDive() {
 }
 
 function leaveDive(scene) {
+  closeExercise();
   dive = null;
   mode = 'title';
   input.clear();

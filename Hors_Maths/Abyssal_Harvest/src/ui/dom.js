@@ -1,4 +1,5 @@
 /** Petite boîte à outils DOM de l'interface. Aucun HTML n'est jamais interprété : tout passe par textContent. */
+import { unit } from '../core/currency.js';
 
 /**
  * Crée un élément. `props` : class, text, on ({type: fn}), dataset, et tout autre attribut.
@@ -44,15 +45,16 @@ export function sizeCanvas(canvas, w, h) {
 
 /**
  * Icône dessinée par le moteur de rendu sur un petit canvas décoratif.
- * `silhouette` : couleur unie, pour les objets inconnus ou les cœurs perdus.
+ * `silhouette` : couleur unie, pour les objets inconnus ou les cœurs perdus. `zoom` : agrandit le dessin en rognant sa marge.
  */
-export function icon(sprites, id, size, silhouette = null) {
+export function icon(sprites, id, size, silhouette = null, zoom = 1) {
   const canvas = el('canvas', { class: 'icon', 'aria-hidden': 'true' });
   canvas.style.width = canvas.style.height = `${size}px`;
   const ctx = sizeCanvas(canvas, size, size);
   ctx.save();
   // Une icône ratée ne doit jamais empêcher un écran de s'ouvrir.
-  try { sprites.drawIcon(ctx, id, 0, 0, size); } catch { /* icône vide */ }
+  const edge = (size * (1 - zoom)) / 2;
+  try { sprites.drawIcon(ctx, id, edge, edge, size * zoom); } catch { /* icône vide */ }
   ctx.restore();
   if (silhouette) {
     ctx.globalCompositeOperation = 'source-in';
@@ -68,7 +70,9 @@ const GLYPHS = {
   back: 'M13 8H4M7.5 4l-4 4 4 4',
   check: 'M3 8.5l3.5 3.5L13 4.5',
   cross: 'M4 4l8 8M12 4l-8 8',
-  up: 'M8 13V4M4 7.5l4-4 4 4'
+  up: 'M8 13V4M4 7.5l4-4 4 4',
+  down: 'M8 3v9M4 8.5l4 4 4-4',
+  clock: 'M8 1.8a6.2 6.2 0 1 0 0.01 0M8 4.6V8l2.4 1.6'
 };
 export function glyph(name, size = 16) {
   return svg('svg', { class: 'glyph', viewBox: '0 0 16 16', width: size, height: size, 'aria-hidden': 'true', focusable: 'false' },
@@ -81,6 +85,12 @@ const integer = new Intl.NumberFormat('fr-FR', { maximumFractionDigits: 0 });
 /** L'espace fine insécable (U+202F) manque à la police : on la remplace. */
 export const number = (value) => integer.format(value).replaceAll('\u202f', '\u00a0');
 export const plural = (n, one, many = `${one}s`) => `${number(n)}\u00a0${Math.abs(n) < 2 ? one : many}`;
+/** « 1 perle », « 1 278 perles ». */
+export const pearls = (n) => `${number(n)}\u00a0${unit(n)}`;
+/** « ×1,10 », « ×1 ». */
+export const times = (value) => `×${Number.isInteger(value) ? value : value.toFixed(2).replace('.', ',')}`;
+/** Secondes restantes : on arrondit vers le haut, « 0 s » ne s'affiche qu'à la toute fin. */
+export const secondsLeft = (seconds) => `${Math.max(0, Math.ceil(seconds - 1e-6))}\u00a0s`;
 export const clock = (seconds) => {
   const s = Math.max(0, Math.round(seconds));
   return `${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')}`;
@@ -117,12 +127,22 @@ export function panel({ title, onBack, aside, foot, className = '' }, ...content
 export const saveWarning = (advice = '') => el('p', { class: 'unsaved', role: 'status' },
   el('strong', { text: 'Sauvegarde impossible. ' }), `Ta partie sera perdue à la fermeture. ${advice}`);
 
-/** Bourse : pièce et solde. */
+/** Icône de la monnaie : la perle blanche, agrandie pour rester nette en petit. */
+export const pearlIcon = (sprites, size) => icon(sprites, 'pearl_white', size, null, 1.45);
+
+/** Bourse : perle et solde. */
 export function purse(sprites, amount) {
   const value = el('span', { class: 'purse__value', text: number(amount) });
-  const node = el('p', { class: 'purse' }, icon(sprites, 'coin', 26), value, el('span', { class: 'sr', text: ' pièces d’or' }));
-  return { node, set: (n) => { value.textContent = number(n); } };
+  const label = el('span', { class: 'sr', text: ` ${unit(amount)}` });
+  const node = el('p', { class: 'purse' }, pearlIcon(sprites, 26), value, label);
+  return { node, set: (n) => { value.textContent = number(n); label.textContent = ` ${unit(n)}`; } };
 }
+
+/** Nom d'une classe, « e » en exposant : « 5e ». Lu « cinquième ». */
+const GRADE_NAMES = { '6e': 'sixième', '5e': 'cinquième', '4e': 'quatrième', '3e': 'troisième' };
+export const gradeName = (grade) => GRADE_NAMES[grade] ?? grade;
+export const gradeMark = (grade) => el('span', { class: 'grade' },
+  el('span', { 'aria-hidden': 'true' }, grade.slice(0, -1), el('sup', { text: grade.slice(-1) })), el('span', { class: 'sr', text: gradeName(grade) }));
 
 /** Rangée d'étoiles ; la légende porte l'information pour les lecteurs d'écran. */
 export function stars(sprites, earned, total, size = 20) {

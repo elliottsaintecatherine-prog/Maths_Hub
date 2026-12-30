@@ -121,7 +121,7 @@ svg.radar { overflow:visible; }
   <div class="card">
     <div class="radar-header">
       <div style="flex:1">
-        <div class="radar-title" id="radar-title">Compétences — Lycée</div>
+        <div class="radar-title" id="radar-title">Compétences</div>
         <div class="radar-breadcrumb" id="radar-breadcrumb"></div>
       </div>
       <button class="btn-back-drill hidden" id="btn-drill-back" onclick="drillUp()">◀ Retour</button>
@@ -353,7 +353,7 @@ function renderRadar() {
   renderDetail(data);
 
   // Breadcrumb + titre
-  const titles = ['Lycée', ...(drillPath.map(k => {
+  const titles = ['Collège et lycée', ...(drillPath.map(k => {
     if (drillPath.indexOf(k) === 0) return TREE[k].label;
     const annee = drillPath[0];
     return TREE[annee].chapitres[k]?.label ?? k;

@@ -63,7 +63,7 @@ export function settingsScreen({ progression, from, back, on, sound, go }) {
   let confirming = false;
   function drawReset(focus = false) {
     const nodes = confirming
-      ? [el('p', { text: 'Or, améliorations, musée, étoiles et succès seront perdus pour de bon. Tes réglages restent.' }),
+      ? [el('p', { text: 'Perles, améliorations, musée, étoiles et succès seront perdus pour de bon. Tes réglages restent.' }),
         el('div', { class: 'row' },
           button('Garder ma partie', { onClick: () => { confirming = false; drawReset(true); } }),
           button('Tout effacer', { kind: 'danger', onClick: () => { progression.reset(); go('title'); } }))]

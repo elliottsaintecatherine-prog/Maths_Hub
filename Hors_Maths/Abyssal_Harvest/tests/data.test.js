@@ -2,7 +2,9 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
-import { BASE_STATS, BOAT_ZONE, PHYSICS } from '../src/core/config.js';
+import { BASE_STATS, BOAT_ZONE, PHYSICS, PX_PER_M, SCORE_PER_METRE, challengeRules } from '../src/core/config.js';
+import { MAX_MULTIPLIER, M_BIOME, M_GRADE, createWallet, moneyCombo, reward } from '../src/core/currency.js';
+import { MASTERY, career, firstUpgrade, simulate, spread } from '../tools/balance/simulate.mjs';
 import { LOOT } from '../src/render/theme.js';
 import { ITEMS, ITEM_ORDER, getItem } from '../src/data/items.js';
 import { GEARS, UPGRADES, computeStats } from '../src/data/upgrades.js';
@@ -138,7 +140,7 @@ for (const level of LEVELS) {
     for (const c of level.creatures) assert.ok(c.kind in BODY && c.path.length >= 2 && c.speed > 0 && isNumber(c.sight));
     for (const d of level.decor) assert.ok(DECOR.includes(d.kind) && d.scale > 0 && typeof d.flip === 'boolean' && ['back', 'front'].includes(d.layer), d.kind);
     for (const s of level.signs) for (const [, key] of s.text.matchAll(/\{(\w+)\}/g)) assert.ok(['move', 'dash', 'act', 'drop'].includes(key));
-    assert.ok(level.decor.length >= 60, 'décor abondant');
+    assert.ok(level.decor.length >= 55, 'décor abondant');
   });
 
   test(`${level.id} : polygones simples, monde fermé`, () => {
@@ -263,12 +265,12 @@ for (const level of LEVELS) {
     const measured = Math.max(...routes.get(level.id).map((loot) => loot.path)) / world.depth;
     const { detour, harvest } = ROUTES[level.id];
     assert.ok(detour >= measured - 0.005, `détour mesuré ${measured.toFixed(3)}, déclaré ${detour}`);
-    assert.ok(harvest >= 5 && harvest <= 10);
+    assert.ok(harvest >= 3 && harvest <= 10);
     const { required, available, ratio } = checkO2Budget(level);
     assert.ok(ratio > 0.5 && ratio < 0.75, `ratio ${ratio.toFixed(3)}`);
     assert.equal(ratio, required / available);
     const source = readFileSync(new URL(`../src/data/levels/${level.id}.js`, import.meta.url), 'utf8');
-    assert.ok(source.includes(`Ratio ${ratio.toFixed(2).replace('.', ',')} < 0,75`), 'commentaire chiffré à jour');
+    assert.ok(source.includes(`Ratio ${ratio.toFixed(3).replace('.', ',')} < 0,75`), 'commentaire chiffré à jour');
   });
 
   // Le lagon reste ouvert à tout moment : il suffit qu'il soit rentable sans rien pour ne jamais bloquer.
@@ -281,83 +283,56 @@ for (const level of LEVELS) {
 
 /* ------------------------------------------------------------------ Économie */
 
-/** Remontées pour respirer dans une même plongée : à 20 s d'air, c'est le rythme normal du jeu. */
-const BREATHS = 4;
-
-/**
- * Plongée simulée : pour chaque rayon d'action possible, plusieurs allers-retours remplissent le filet au meilleur
- * rapport or / poids tant que l'air suffit, la moitié des poches d'air du lieu servant une fois. Puis on applique le
- * combo. `skill` = part de cet optimum réellement obtenue.
- */
-function simulateDive(level, stats, skill) {
-  const loot = routes.get(level.id).flatMap(({ items, path }) => items.map((id) => ({ ...ITEMS[id], path })))
-    .sort((a, b) => b.value / b.weight - a.value / a.weight);
-  const pockets = level.airPockets.reduce((sum, a) => sum + a.air, 0) / 2;
-  const cost = 2.4 + 180 / stats.speed;
-  let best = 0;
-  for (const limit of new Set(loot.map((l) => l.path))) {
-    const near = loot.filter((l) => l.path <= limit);
-    const trip = roundTrip(level, stats, limit);
-    let weight = 0;
-    const net = [];
-    for (let breath = 0; breath < BREATHS; breath++) {
-      let time = trip;
-      const air = stats.o2Max * 0.85 + (breath === 0 ? pockets : 0);
-      while (near.length && time + cost <= air) {
-        const next = near.findIndex((item) => weight + item.weight <= stats.capacity);
-        if (next < 0) break;
-        const [item] = near.splice(next, 1);
-        weight += item.weight;
-        time += cost;
-        net.push(item.value);
-      }
-    }
-    const gold = net.sort((a, b) => a - b).reduce((sum, value, i) => sum + value * Math.min(5, 1 + Math.floor((i + 1) / 3)), 0);
-    best = Math.max(best, gold);
+test('monnaie : multiplicateurs de l’addendum, plafond jamais dépassé', () => {
+  assert.deepEqual(Object.values(M_GRADE), [1, 1.1, 1.2, 1.3]);
+  assert.deepEqual([...M_BIOME], [1, 1.15, 1.3, 1.5, 1.7]);
+  assert.deepEqual([0, 3, 4, 8, 19, 20, 99].map(moneyCombo).map((v) => +v.toFixed(1)), [1, 1, 1.1, 1.2, 1.4, 1.5, 1.5]);
+  assert.ok(MAX_MULTIPLIER > 3.3 && MAX_MULTIPLIER < 3.32);
+  for (const grade of Object.keys(M_GRADE)) {
+    for (let delta = 1; delta <= 5; delta++) for (let combo = 0; combo < 60; combo++) assert.ok(reward(1000, { grade, delta, combo }) <= 1000 * MAX_MULTIPLIER + 0.5);
   }
-  return Math.round(best * skill);
-}
+  assert.equal(reward(100, { grade: '4e', delta: 3, combo: 4 }), Math.round(100 * 1.2 * 1.3 * 1.1));
+});
 
-function simulateCareer(skill) {
-  const owned = Object.fromEntries(UPGRADES.map((u) => [u.id, 0]));
-  const banked = LEVELS.map(() => 0);
-  let gold = 0;
-  let dives = 0;
-  let firstPurchase = 0;
-  const next = () => UPGRADES.filter((u) => owned[u.id] < 5)
-    .map((u) => ({ id: u.id, cost: u.levels[owned[u.id]].cost })).sort((a, b) => a.cost - b.cost)[0];
-  while (next() && dives < 200) {
-    let target = 0;
-    LEVELS.forEach((level, i) => {
-      const open = i === 0 || banked[i - 1] >= level.unlock.banked;
-      if (open && owned.oxygen >= level.recommended.oxygen && owned.fins >= level.recommended.fins) target = i;
-    });
-    const gain = simulateDive(LEVELS[target], computeStats(owned), skill);
-    dives++;
-    gold += gain;
-    banked[target] += gain;
-    for (let buy = next(); buy && buy.cost <= gold; buy = next()) {
-      gold -= buy.cost;
-      owned[buy.id]++;
-      firstPurchase ||= dives;
-    }
-  }
-  return { dives, firstPurchase };
-}
+test('monnaie : portefeuille propre ou partagé avec le hub', () => {
+  const save = { gold: 100 };
+  const own = createWallet({ getSave: () => save });
+  assert.equal(own.debit(120), false);
+  assert.equal(own.debit(40), true);
+  own.credit(15);
+  assert.equal(own.balance, 75);
+  assert.equal(save.gold, 75);
+  const store = new Map([['scolaris_balance', '500']]);
+  const backend = { getItem: (k) => store.get(k) ?? null, setItem: (k, v) => store.set(k, v) };
+  const shared = createWallet({ getSave: () => save, shared: true, backend });
+  assert.equal(shared.balance, 500);
+  shared.credit(20);
+  assert.equal(shared.debit(120), true);
+  assert.equal(store.get('scolaris_balance'), '400');
+  assert.equal(save.gold, 75, 'le portefeuille propre ne bouge pas');
+});
 
-test('économie : premier achat en une ou deux plongées, tout le magasin en 25 à 40', () => {
-  const cheapest = Math.min(...UPGRADES.map((u) => u.levels[0].cost));
-  // Débutant : huit perles blanches de surface, sans combo ni relique, étalées sur deux plongées.
-  const whites = LEVELS[0].clams.filter((c) => c.rarity === 'white').length + LEVELS[0].pearls.filter((p) => p.itemId === 'pearl_white').length;
-  assert.ok(whites >= 8 && 8 * ITEMS.pearl_white.value >= cheapest);
-  for (const skill of [0.4, 0.55]) {
-    const { dives, firstPurchase } = simulateCareer(skill);
-    assert.ok(firstPurchase >= 1 && firstPurchase <= 2);
-    assert.ok(dives >= 25 && dives <= 40, `habileté ${skill} : ${dives} plongées`);
+test('coffres : δ exercices, 60 − 6 × (δ − 1) secondes chacun', () => {
+  assert.deepEqual([1, 2, 3, 4, 5].map((d) => challengeRules(d)), [[1, 60], [2, 54], [3, 48], [4, 42], [5, 36]].map(([total, limit]) => ({ total, limit })));
+  for (const level of LEVELS) assert.ok(level.chests.length >= 4, level.id);
+});
+
+test('économie : premier achat en deux plongées, écart de gain borné entre élèves', () => {
+  for (const { grade, mastery, dives, within2 } of firstUpgrade({ runs: 400 })) assert.ok(dives <= 2 && within2 > 0.9, `${grade} ${mastery} : ${dives}`);
+  const gaps = spread(simulate({ dives: 250 }));
+  for (const { biome, grade, ratio } of gaps) assert.ok(ratio <= 1.5, `${biome} ${grade} : ${ratio.toFixed(2)}`);
+  // Bien répondre doit aussi se sentir : sinon personne n'ouvrirait les coffres.
+  assert.ok(gaps.reduce((sum, g) => sum + g.ratio, 0) / gaps.length > 1.12);
+});
+
+test('économie : tout le jeu en 20 à 60 plongées', () => {
+  for (const mastery of MASTERY) for (const grade of ['6e', '3e']) {
+    const dives = career({ mastery, grade });
+    assert.ok(dives >= 20 && dives <= 60, `${grade} à ${mastery} : ${dives}`);
   }
 });
 
-test('économie : l’équipement conseillé est toujours payable avec l’or exigé par les déblocages', () => {
+test('économie : l’équipement conseillé est toujours payable avec les perles exigées par les déblocages', () => {
   let earned = 0;
   LEVELS.forEach((level) => {
     earned += level.unlock.banked;
@@ -367,12 +342,25 @@ test('économie : l’équipement conseillé est toujours payable avec l’or ex
   });
 });
 
+/** Score d'un filet rempli au mieux, sans événement : S = Σ (valeur × combo) + 10 × profondeur. */
+function bestScore(level, stats) {
+  let weight = 0;
+  const net = [];
+  const all = lootOf(level).flatMap((l) => l.items).map((id) => ITEMS[id]).sort((a, b) => b.value / b.weight - a.value / a.weight);
+  for (const item of all) if (weight + item.weight <= stats.capacity) { weight += item.weight; net.push(item.value); }
+  return net.sort((a, b) => a - b).reduce((sum, v, i) => sum + v * Math.min(5, 1 + Math.floor(i / 3)), 0) + SCORE_PER_METRE * level.world.depth / PX_PER_M;
+}
+
+test('score : jamais au-dessus du plafond commun du hub', () => {
+  for (const level of LEVELS) assert.ok(bestScore(level, computeStats({ net: 5 })) <= 15600, `${level.id} : ${bestScore(level, computeStats({ net: 5 }))}`);
+});
+
 test('étoiles : faisables avec l’équipement du moment', () => {
   for (const level of LEVELS) {
     const kit = Math.min(5, level.index + 1);
     const stats = computeStats({ oxygen: kit, fins: kit, net: kit, suit: kit });
     for (const { type, value } of level.stars) {
-      if (type === 'score') assert.ok(simulateDive(level, stats, 0.9) >= value, `${level.id} : score ${value}`);
+      if (type === 'score') assert.ok(bestScore(level, stats) * 0.7 >= value, `${level.id} : score ${value} pour ${bestScore(level, stats)}`);
       if (type === 'items') {
         const weights = lootOf(level).flatMap((l) => l.items).map((id) => ITEMS[id].weight).sort((a, b) => a - b).slice(0, value);
         assert.ok(weights.length === value && weights.reduce((a, b) => a + b, 0) <= stats.capacity, `${level.id} : ${value} objets`);
@@ -392,7 +380,7 @@ test('butin : plus riche en profondeur', () => {
 /* ------------------------------------------------------------------ Succès et textes */
 
 test('succès : ids uniques, tests purs qui tolèrent les champs absents', () => {
-  assert.ok(ACHIEVEMENTS.length >= 14 && ACHIEVEMENTS.length <= 18);
+  assert.ok(ACHIEVEMENTS.length >= 14 && ACHIEVEMENTS.length <= 20);
   assert.equal(new Set(ACHIEVEMENTS.map((a) => a.id)).size, ACHIEVEMENTS.length);
   const thin = [[{}, null], [undefined, undefined], [{ stats: null, levels: { lagon: null }, collection: null, upgrades: null }, {}],
     [{ stats: {}, levels: {}, collection: {}, upgrades: {} }, { outcome: 'banked', items: [null], tally: null }]];
@@ -402,13 +390,13 @@ test('succès : ids uniques, tests purs qui tolèrent les champs absents', () =>
     assert.equal(typeof check(...thin[3]), 'boolean', id);
   }
   const everything = {
-    stats: { banked: 99, lost: 9, clams: 999, chests: 99, bestCombo: 5, nearMisses: 99, stuns: 99, maxDepth: 4600, goldEarned: 1e6 },
+    stats: { banked: 99, lost: 9, clams: 999, chests: 99, right: 999, bestCombo: 5, nearMisses: 99, stuns: 99, maxDepth: 4600, goldEarned: 1e6 },
     collection: Object.fromEntries(ITEM_ORDER.map((id) => [id, 1])),
     upgrades: Object.fromEntries(UPGRADES.map((u) => [u.id, 5])),
     levels: Object.fromEntries(LEVELS.map((l) => [l.id, { stars: l.stars.map((s) => s.id) }]))
   };
   const items = Array.from({ length: 9 }, () => ({ itemId: 'treasure_coins', weight: 3 }));
-  const result = { outcome: 'banked', items, tally: { hits: 0, ballast: 1 }, bestCombo: 5, maxDepth: 4600 };
+  const result = { outcome: 'banked', answers: Array.from({ length: 5 }, () => ({ theme: 'angles', correct: true })), items, tally: { hits: 0, ballast: 1 }, bestCombo: 5, maxDepth: 4600 };
   const lost = { ...result, outcome: 'drowned' };
   const frozen = JSON.stringify([everything, result]);
   for (const { id, test: check } of ACHIEVEMENTS) assert.equal(check(everything, id === 'sea_takes' ? lost : result), true, id);

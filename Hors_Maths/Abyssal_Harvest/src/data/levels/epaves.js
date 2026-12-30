@@ -46,10 +46,10 @@ const capsized = hull([
 ], { x: 3380, y: 1006, angle: 0.02, seed: 13 });
 
 /**
- * O2_requis = (prof_max / v_descente + t_recolte + prof_max / v_remontee_chargee) * conso_pression
- *           = (2650 x 1,13 / 248 + 8 + 2650 x 1,13 / 163,7) x 1,30
- *           = (12,1 + 8 + 18,3) x 1,30 = 49,9 s
- * Disponible : 41 s (bouteille 2, palmes 2) + 29,5 s (moitié des poches d'air) = 70,5 s. Ratio 0,71 < 0,75.
+ * O2_requis = (prof_max / v_descente + t_recolte + prof_max / v_remontee_chargee) * conso_pression + air des exercices
+ *           = (2650 x 1,13 / 248 + 6 + 2650 x 1,13 / 163,7) x 1,30 + 7,2
+ *           = (12,1 + 6 + 18,3) x 1,30 + 7,2 = 54,5 s, dont 7,2 s pour les exercices d'un coffre
+ * Disponible : 41 s (bouteille 2, palmes 2) + 32 s (moitié des poches d'air) = 73 s. Ratio 0,746 < 0,75.
  */
 export const epaves = chartLevel({
   id: 'epaves', index: 2,
@@ -60,7 +60,7 @@ export const epaves = chartLevel({
   pressure: 1.3,
   darkness: { start: 700, full: 2500, max: 0.58 },
   recommended: { oxygen: 2, fins: 2 },
-  unlock: { level: 'kelp', banked: 1600 },
+  unlock: { level: 'kelp', banked: 2200 },
   stars: [
     { id: 'epaves-relic', label: 'Rapporter le journal du dernier quart', type: 'relic', value: 1 },
     { id: 'epaves-items', label: 'Déposer 12 objets en une plongée', type: 'items', value: 12 },
@@ -85,12 +85,12 @@ export const epaves = chartLevel({
       [3250, 1560, 'gold'], [2560, 1860, 'blue'], [3430, 2130, 'black'], [1900, 420, 'white'], [2300, 860, 'blue']
     ]),
     chests: k.chests([
-      [640, 640, ['treasure_coins', 'pearl_blue'], 1], [1900, 1540, ['treasure_amphora', 'pearl_gold'], 1.2],
-      [2300, 1760, ['treasure_sextant'], 1.4], [3140, 2400, ['treasure_sextant', 'pearl_gold'], 1.4], [600, 1340, ['treasure_amphora'], 1.2],
-      [3300, 960, ['treasure_coins', 'pearl_gold'], 1]
+      [640, 640, ['treasure_coins', 'pearl_blue']], [1900, 1540, ['treasure_amphora', 'pearl_gold']],
+      [2300, 1760, ['treasure_sextant']], [3140, 2400, ['treasure_sextant', 'pearl_gold']], [600, 1340, ['treasure_amphora']],
+      [3300, 960, ['treasure_coins', 'pearl_gold']]
     ]),
     relic: k.relic(2850, 2200, 'relic_epaves'),
-    airPockets: k.airPockets([[700, 1300, 40, 16], [2120, 1540, 32, 13], [3300, 1450, 40, 17], [2960, 2400, 32, 13]]),
+    airPockets: k.airPockets([[700, 1300, 40, 17], [2120, 1540, 32, 14], [3300, 1450, 40, 19], [2960, 2400, 32, 14]]),
     currents: [{ x: 2560, y: 1000, w: 420, h: 700, fx: 0, fy: 200, period: 11, active: 4, phase: 2 }],
     kelp: [...k.forest(3060, 3160, 1000, 44, 120, 260), ...k.forest(300, 420, 700, 44, 90, 160), ...k.forest(1700, 1860, 2380, 50, 120, 240)],
     mines: k.mines([[1500, 900], [2030, 960], [2560, 960], [1480, 1330], [1700, 2150], [2700, 2000], [3390, 1880], [3560, 760]]),

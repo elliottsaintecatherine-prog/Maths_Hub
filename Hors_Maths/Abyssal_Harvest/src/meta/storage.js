@@ -5,6 +5,7 @@
  * sauvegarde saine ; si l'écriture échoue, la partie continue en mémoire.
  */
 import { SAVE_KEY, SAVE_SCHEMA } from '../core/config.js';
+import { M_GRADE } from '../core/currency.js';
 import { ITEMS } from '../data/items.js';
 import { LEVELS } from '../data/levels.js';
 import { UPGRADES } from '../data/upgrades.js';
@@ -20,7 +21,7 @@ const MAX_TIME = 8.64e15;
 export const CATALOG = Object.freeze({ items: ITEMS, levels: LEVELS, upgrades: UPGRADES, achievements: ACHIEVEMENTS });
 
 const STAT_KEYS = ['dives', 'banked', 'lost', 'deaths', 'nearMisses', 'stuns', 'chests', 'clams',
-  'goldEarned', 'maxDepth', 'playTime', 'bestCombo'];
+  'right', 'wrong', 'goldEarned', 'maxDepth', 'playTime', 'bestCombo'];
 /** Seules ces statistiques gardent leurs décimales. */
 const DECIMAL_STATS = new Set(['maxDepth', 'playTime']);
 
@@ -68,6 +69,7 @@ export function cleanSettings(raw, base = defaultSettings()) {
 export function cleanSave(raw, catalog = CATALOG) {
   const save = { schema: SAVE_SCHEMA, gold: count(own(raw, 'gold')), upgrades: {}, gear: 'harpoon', collection: {}, levels: {}, achievements: {}, stats: {} };
   for (const { id, levels } of catalog.upgrades) save.upgrades[id] = count(own(own(raw, 'upgrades'), id), levels.length);
+  save.grade = oneOf(own(raw, 'grade'), Object.keys(M_GRADE), '6e');
   save.gear = oneOf(own(raw, 'gear'), ['harpoon', 'decoy'], 'harpoon');
   for (const id of Object.keys(catalog.items)) {
     const n = count(own(own(raw, 'collection'), id));
@@ -144,6 +146,8 @@ export function createStorage({ backend = defaultBackend() } = {}) {
 
   return {
     available,
+    /** Stockage utilisable, ou null : sert au portefeuille partagé du hub. */
+    backend: available ? backend : null,
     load() {
       const text = known = read();
       if (typeof text !== 'string') return cleanSave(memory);

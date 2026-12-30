@@ -118,11 +118,13 @@
  * @typedef {Entity & PlayerFields} PlayerState
  */
 
-/** @typedef {{itemId:string, value:number, gain:number, weight:number}} CarriedItem  gain = valeur × combo au moment de la prise */
+/** @typedef {{itemId:string, value:number, gain:number, points:number, weight:number}} CarriedItem  gain = perles ; points = valeur × combo ×1 à ×5, pour le score */
+/** @typedef {'6e'|'5e'|'4e'|'3e'} Grade */
+/** @typedef {{chest:ChestEntity, delta:number, index:number, total:number, time:number, limit:number, status:'asking'|'right'|'wrong'}} Challenge  Série d'exercices d'un coffre (docs/MATHS.md) ; time = secondes restantes */
 
 /** @typedef {Entity & {rarity:Rarity, itemId:string, phase:'closed'|'opening'|'open'|'warn'|'closing', openness:number, taken:boolean}} ClamEntity */
 /** @typedef {Entity & {itemId:string, rarity:Rarity, vx:number, vy:number, age:number, settle:boolean}} LootEntity   kind 'loot' ; perles libres, reliques, contenu de coffre, lest largué */
-/** @typedef {Entity & {opened:boolean, progress:number, golden:boolean, ttl:number}} ChestEntity   progress 0..1 ; ttl = Infinity sauf coffre doré */
+/** @typedef {Entity & {opened:boolean, jammed:boolean, progress:number, golden:boolean, ttl:number}} ChestEntity   progress 0..1 ; ttl = Infinity sauf coffre doré */
 /** @typedef {Entity & {chain:number, anchorX:number, anchorY:number, armed:boolean, fuse:number}} MineEntity */
 /** @typedef {Entity & {w:number, h:number, phase:'idle'|'warn'|'active', t:number, ratio:number}} VentEntity */
 /** @typedef {Entity & {state:'patrol'|'alert'|'chase'|'recover'|'stunned', stateTime:number, vx:number, vy:number, facing:number, angle:number, anim:number, originX:number, originY:number, sight:number}} CreatureEntity */
@@ -151,6 +153,10 @@
  * @property {boolean} armed             Vrai après DIVE_ARM_DEPTH_M.
  * @property {number} boatHold           0..1, progression du dépôt au bateau.
  * @property {DiveStats} tally
+ * @property {Grade} grade @property {number} delta   Difficulté du biome, 1 à 5.
+ * @property {boolean} training          Entraînement : aucune conséquence économique.
+ * @property {Challenge|null} challenge   Non nul : le monde est figé.
+ * @property {{theme:string, correct:boolean}[]} answers
  * @property {boolean} over
  * @property {DiveResult|null} result
  */
@@ -162,9 +168,11 @@
  * @property {BiomeId} levelId
  * @property {'banked'|'drowned'|'killed'|'abandoned'} outcome
  * @property {CarriedItem[]} items       Déposés si banked, perdus sinon.
- * @property {number} gold               Somme des gains déposés (0 si perdu).
- * @property {number} score              gold + bonus ; 0 si la plongée est perdue.
- * @property {number} depthBonus @property {number} cleanBonus
+ * @property {number} gold               Perles déposées (0 si perdu).
+ * @property {number} score              lootScore + depthScore ; 0 si la plongée est perdue ou le filet vide.
+ * @property {number} lootScore @property {number} depthScore
+ * @property {Grade} grade @property {number} delta @property {boolean} training
+ * @property {{theme:string, correct:boolean}[]} answers
  * @property {number} bestCombo @property {number} maxDepth  px
  * @property {number} time
  * @property {DiveStats} tally
@@ -184,13 +192,14 @@
 /**
  * @typedef {Object} SaveData            localStorage[SAVE_KEY], JSON.
  * @property {number} schema
- * @property {number} gold
+ * @property {number} gold               Perles (portefeuille propre au jeu, voir core/currency.js).
+ * @property {Grade} grade               Classe choisie pour les exercices.
  * @property {UpgradeState} upgrades
  * @property {GearId} gear
  * @property {Record<string, number>} collection   itemId -> nombre déposé (Codex et musée)
  * @property {Record<BiomeId, {banked:number, best:number, stars:string[], dives:number}>} levels   stars = ids obtenus
  * @property {Record<string, number>} achievements itemId -> horodatage d'obtention
- * @property {{dives:number, banked:number, lost:number, deaths:number, nearMisses:number, stuns:number, chests:number, clams:number, goldEarned:number, maxDepth:number, playTime:number, bestCombo:number}} stats
+ * @property {{dives:number, banked:number, lost:number, deaths:number, nearMisses:number, stuns:number, chests:number, clams:number, right:number, wrong:number, goldEarned:number, maxDepth:number, playTime:number, bestCombo:number}} stats
  * @property {{best:number, sent:number}} record   best = record local ; sent = dernier record accepté par le serveur
  * @property {string} pseudo             Facultatif, 0..16 caractères.
  * @property {Settings} settings
@@ -209,6 +218,7 @@
  * @property {number} dashReady 0..1 @property {number} gearReady 0..1 @property {GearId} gear
  * @property {number} boatDx @property {number} boatDy         vecteur plongeur -> bateau, px
  * @property {number} boatHold 0..1
+ * @property {boolean} training
  */
 
 /** @typedef {{id:string, img:HTMLImageElement, w:number, h:number, pivot:[number,number], worldWidth:number}} Sprite */

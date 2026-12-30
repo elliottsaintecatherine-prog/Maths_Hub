@@ -35,6 +35,15 @@ export const ACHIEVEMENTS = Object.freeze([
     test: (save) => stat(save, 'chests') >= 20
   },
   {
+    id: 'perfect_mind', name: 'La tête froide', description: 'Réussir au moins 5 exercices en une plongée, sans une erreur.',
+    test: (_save, result) => banked(result) && Array.isArray(result?.answers) && result.answers.length >= 5
+      && result.answers.every((answer) => answer?.correct === true)
+  },
+  {
+    id: 'right_200', name: 'Cale sèche', description: 'Réussir 200 exercices.',
+    test: (save) => stat(save, 'right') >= 200
+  },
+  {
     id: 'combo_5', name: 'D’un seul souffle', description: 'Atteindre un combo ×5.',
     test: (save, result) => stat(save, 'bestCombo') >= 5 || (Number(result?.bestCombo) || 0) >= 5
   },
@@ -81,7 +90,7 @@ export const ACHIEVEMENTS = Object.freeze([
     test: (save) => ITEM_ORDER.every((id) => owned(save, id) >= 1)
   },
   {
-    id: 'gold_10k', name: 'Bas de laine', description: 'Gagner 10 000 pièces d’or au total.',
+    id: 'gold_10k', name: 'Bas de laine', description: 'Gagner 10 000 perles au total.',
     test: (save) => stat(save, 'goldEarned') >= 10000
   },
   {

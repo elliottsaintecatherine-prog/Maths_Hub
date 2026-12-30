@@ -1,4 +1,4 @@
-import { createHub, skillsOf } from '../src/meta/hub.js';
+import { createHub, mathSkillsOf, skillsOf } from '../src/meta/hub.js';
 import { readdirSync, readFileSync } from 'node:fs';
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
@@ -40,7 +40,7 @@ function dive(patch = {}) {
   const won = (patch.outcome ?? 'banked') === 'banked';
   const gold = won ? items.reduce((sum, i) => sum + i.gain, 0) : 0;
   return {
-    levelId: 'lagon', outcome: 'banked', items, gold, score: gold, depthBonus: 0, cleanBonus: 0,
+    levelId: 'lagon', outcome: 'banked', items, gold, score: gold, lootScore: gold, depthScore: 0,
     bestCombo: 1, maxDepth: 500, time: 60, ...patch,
     tally: { nearMisses: 0, hits: 1, stuns: 0, clams: 0, chests: 0, ballast: 0, dashes: 0, airPockets: 0, events: 0, ...patch.tally }
   };
@@ -508,4 +508,37 @@ test('hub : le classement mondial signale la ligne du joueur', async () => {
   const { rows, user } = await hubDouble({ user: 'tom' }).hub.board('global');
   assert.equal(user, 'tom');
   assert.deepEqual(rows.map((r) => [r.rank, r.name, r.me]), [[1, 'lea', false], [2, 'tom', true]]);
+});
+
+test('hub : exercices réussis versés à la compétence du bon thème, même si la plongée est perdue', async () => {
+  const answers = [{ theme: 'pythagore', correct: true }, { theme: 'pythagore', correct: true }, { theme: 'thales', correct: false }, { theme: 'moyennes', correct: true }];
+  assert.deepEqual(mathSkillsOf({ answers, grade: '4e' }), [
+    { annee: 'quatrieme', chapitre: 'programme', competence: 'pythagore', points: 20 },
+    { annee: 'quatrieme', chapitre: 'programme', competence: 'moyennes', points: 10 }
+  ]);
+  const sent = [];
+  const hub = createHub({
+    enabled: true, getPseudo: () => '',
+    load: async () => ({ ranking: { init() {}, saveScore() { throw new Error('aucun score attendu'); } }, auth: { getCurrentUser: async () => ({ username: 'lea' }), saveCompetencies: async (...args) => sent.push(args) } })
+  });
+  assert.equal(await hub.submit(dived({ outcome: 'drowned', score: 0, answers, grade: '4e' }), CONTEXT), null);
+  assert.equal(sent.length, 1);
+  assert.equal(sent[0][1].length, 2);
+  assert.equal(await hub.submit(dived({ training: true, answers, grade: '4e' }), CONTEXT), null);
+  assert.equal(sent.length, 1, 'l’entraînement n’envoie rien');
+});
+
+test('classe et entraînement : la classe est gardée, l’entraînement ne change rien à la sauvegarde', () => {
+  const { progression, backend } = setup();
+  assert.equal(progression.save.grade, '6e');
+  progression.setGrade('4e');
+  progression.setGrade('CM2');
+  assert.equal(createStorage({ backend }).load().grade, '4e');
+  const before = JSON.stringify(progression.save);
+  const applied = progression.applyResult(dive({ training: true, answers: [{ theme: 'thales', correct: true }] }));
+  assert.equal(applied.gold, 0);
+  assert.equal(JSON.stringify(progression.save), before);
+  progression.applyResult(dive({ answers: [{ theme: 'thales', correct: true }, { theme: 'thales', correct: false }] }));
+  assert.deepEqual([progression.save.stats.right, progression.save.stats.wrong], [1, 1]);
+  assert.equal(progression.balance, progression.save.gold);
 });

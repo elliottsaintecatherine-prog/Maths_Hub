@@ -22,6 +22,69 @@ export const JEUX_CLASSES = [
  * maxPts : points cumulés donnant 100 % ; plafonds : exceptions par jeu, quand un jeu compte sur une autre échelle.
  */
 export const ARBRE = {
+  // Collège : une compétence par thème d'exercices d'Abyssal Harvest (10 points par réussite).
+  sixieme: {
+    label: '6e', color: '#0ea5e9',
+    chapitres: {
+      programme: {
+        label: 'Programme de 6e',
+        competences: {
+          entiers_decimaux: { label: 'Entiers et décimaux', maxPts: 200 },
+          fractions_simples: { label: 'Fractions simples', maxPts: 200 },
+          proportionnalite: { label: 'Proportionnalité', maxPts: 200 },
+          perimetres_aires: { label: 'Périmètres et aires', maxPts: 200 },
+          angles: { label: 'Angles', maxPts: 200 }
+        }
+      }
+    }
+  },
+  cinquieme: {
+    label: '5e', color: '#0891b2',
+    chapitres: {
+      programme: {
+        label: 'Programme de 5e',
+        competences: {
+          fractions_decimaux: { label: 'Fractions et décimaux', maxPts: 200 },
+          symetrie_axiale: { label: 'Symétrie axiale', maxPts: 200 },
+          angles: { label: 'Angles', maxPts: 200 },
+          distributivite: { label: 'Distributivité', maxPts: 200 },
+          proportionnalite: { label: 'Proportionnalité', maxPts: 200 }
+        }
+      }
+    }
+  },
+  quatrieme: {
+    label: '4e', color: '#0d9488',
+    chapitres: {
+      programme: {
+        label: 'Programme de 4e',
+        competences: {
+          puissances: { label: 'Puissances', maxPts: 200 },
+          developpement_factorisation: { label: 'Développer, factoriser', maxPts: 200 },
+          equations_premier_degre: { label: 'Équations', maxPts: 200 },
+          pythagore: { label: 'Pythagore', maxPts: 200 },
+          thales: { label: 'Thalès', maxPts: 200 },
+          moyennes: { label: 'Moyennes', maxPts: 200 }
+        }
+      }
+    }
+  },
+  troisieme: {
+    label: '3e', color: '#059669',
+    chapitres: {
+      programme: {
+        label: 'Programme de 3e',
+        competences: {
+          identites_remarquables: { label: 'Identités remarquables', maxPts: 200 },
+          racines_carrees: { label: 'Racines carrées', maxPts: 200 },
+          equations_produit: { label: 'Équations produit', maxPts: 200 },
+          trigonometrie: { label: 'Trigonométrie', maxPts: 200 },
+          fonctions_lineaires: { label: 'Fonctions linéaires', maxPts: 200 },
+          thales_reciproque: { label: 'Thalès réciproque', maxPts: 200 }
+        }
+      }
+    }
+  },
   seconde: {
     label: 'Seconde', color: '#6366f1',
     chapitres: {

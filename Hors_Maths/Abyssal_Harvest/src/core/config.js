@@ -72,6 +72,13 @@ export const DIVE_ARM_DEPTH_M = 6;
 export const BOAT_ZONE = Object.freeze({ halfWidth: 120, depth: 70, holdTime: 0.5 });
 export const SURFACE_BREATH_RATE = 22;
 
+/** Coffres à exercices, selon la difficulté δ du biome (1 à 5) : nombre d'exercices et secondes pour chacun. */
+export const challengeRules = (delta) => ({ total: delta, limit: 60 - 6 * (delta - 1) });
+/** Réfléchir immobile consomme dix fois moins d'air que nager, et jamais les dernières secondes de réserve. */
+export const CHALLENGE = Object.freeze({ airPerSecond: 0.1, reserve: 3, graceAfter: 1.2 });
+/** Points de score par mètre de profondeur maximale. */
+export const SCORE_PER_METRE = 10;
+
 export const COMBO = Object.freeze({ perStep: 3, max: 5 });
 
 export const O2_LOW = 0.25;

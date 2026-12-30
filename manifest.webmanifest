@@ -2,7 +2,7 @@
   "id": "./",
   "name": "Maths Hub, par Scolaris",
   "short_name": "Maths Hub",
-  "description": "Des jeux gratuits pour apprendre et réviser les maths du lycée, et quelques jeux pour souffler.",
+  "description": "Des jeux gratuits pour apprendre et réviser les maths du collège et du lycée.",
   "lang": "fr",
   "start_url": "./",
   "scope": "./",

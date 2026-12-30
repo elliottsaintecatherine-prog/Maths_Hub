@@ -1,13 +1,14 @@
 /** Moteur : règles, équité, robustesse et sensations, sur un niveau d'essai puis sur les vrais biomes. */
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { HIT_AIR, BASE_STATS, COMBO, LOOP, PHYSICS } from '../src/core/config.js';
+import { CHALLENGE, HIT_AIR, BASE_STATS, COMBO, LOOP, PHYSICS } from '../src/core/config.js';
 import { createEventBus, EVENTS } from '../src/core/eventBus.js';
 import { createRng } from '../src/core/rng.js';
 import { getItem } from '../src/data/items.js';
 import { LEVELS } from '../src/data/levels.js';
 import { computeStats } from '../src/data/upgrades.js';
-import { abandonDive, createDive, resizeView, stepDive } from '../src/engine/entities.js';
+import { abandonDive, createDive, resizeView, stepDive, answerChallenge, nextChallenge } from '../src/engine/entities.js';
+import { reward } from '../src/core/currency.js';
 import { buildSolids, circleHitsSolids, moveCircle, pointInSolids } from '../src/engine/collisions.js';
 import { createLoop } from '../src/engine/loop.js';
 
@@ -42,6 +43,13 @@ function setup({ level = basin(), stats = {}, gear = 'harpoon', seed = 7, at } =
     }
   };
   return { dive, log, run, of: (type) => log.filter((e) => e.type === type) };
+}
+
+/** Entrées aléatoires : un coffre ouvert par hasard ne doit pas figer la partie. */
+function skipChallenge(dive) {
+  if (!dive.challenge) return;
+  answerChallenge(dive, dive.challenge.index % 2 === 0, 'angles');
+  nextChallenge(dive);
 }
 
 function teleport(dive, x, y) {
@@ -284,11 +292,12 @@ test('bateau : rien avant d’avoir plongé, puis dépôt unique avec bonus', ()
   assert.equal(dive.result.outcome, 'banked');
   assert.equal(of(EVENTS.DEPOSIT).length, 1);
   assert.equal(of(EVENTS.DIVE_END).length, 1);
-  const { gold, score, depthBonus, cleanBonus, items } = dive.result;
+  const { gold, score, lootScore, depthScore, items } = dive.result;
   assert.equal(items.length, 1);
   assert.equal(gold, WHITE);
-  assert.equal(score, gold + depthBonus + cleanBonus);
-  assert.ok(cleanBonus > 0);
+  assert.equal(lootScore, WHITE);
+  assert.equal(depthScore, Math.round(10 * dive.maxDepth / 24));
+  assert.equal(score, lootScore + depthScore);
 });
 
 test('bateau, filet vide : respirer ne termine pas la plongée, attendre à l’arrêt si', () => {
@@ -398,7 +407,9 @@ test('combo : un palier toutes les 3 prises, remis à 1 par un dégât', () => {
   run(7, press({ x: 1 }));
   assert.equal(dive.player.net.length, 16);
   assert.equal(dive.combo.multiplier, COMBO.max);
-  assert.deepEqual(dive.player.net.slice(0, 7).map((i) => i.gain / WHITE), [1, 1, 1, 2, 2, 2, 3]);
+  assert.deepEqual(dive.player.net.slice(0, 7).map((i) => i.points / WHITE), [1, 1, 1, 2, 2, 2, 3]);
+  // Les perles suivent leur propre combo, bien plus sage : +10 % toutes les 4 prises.
+  assert.deepEqual(dive.player.net.slice(0, 9).map((i) => i.gain), [0, 1, 2, 3, 4, 5, 6, 7, 8].map((c) => reward(WHITE, { grade: '6e', delta: 1, combo: c })));
   assert.deepEqual(of(EVENTS.COMBO).map((e) => e.combo), [2, 3, 4, 5]);
   teleport(dive, 3500, 1000);
   run(0.2);
@@ -436,6 +447,9 @@ test('coffre : maintien, relâchement, éventail ; l’action à portée ne tire
   run(0.3, IDLE, stay);
   assert.ok(chest.progress < 0.4);
   run(1, press({ actionHeld: true }), stay);
+  assert.equal(chest.opened, false, 'le cadenas pose d’abord ses exercices');
+  answerChallenge(dive, true, 'angles');
+  nextChallenge(dive);
   assert.ok(chest.opened);
   assert.equal(of(EVENTS.CHEST_OPEN).length, 1);
   assert.ok(of(EVENTS.CHEST_PROGRESS).length < 25);
@@ -450,6 +464,65 @@ test('coffre : maintien, relâchement, éventail ; l’action à portée ne tire
 });
 
 /* ------------------------------------------------------------------ Dangers */
+
+test('exercices : monde figé, air dix fois plus lent, jamais de noyade ni de cœur perdu', () => {
+  const chests = [{ x: 2000, y: 1000, hold: 0.5, loot: ['treasure_coins'] }, { x: 3000, y: 1000, hold: 0.5, loot: ['treasure_coins'] }];
+  const creatures = [{ kind: 'shark', x: 2500, y: 700, path: [[2500, 700], [2900, 700]], speed: 90, sight: 0 }];
+  const level = { ...basin({ chests, creatures, solids: [box(1500, 1000, 2000, 200)] }), index: 2 };
+  const s = setup({ level, at: [2000, 940] });
+  const { dive, run, of } = s;
+  run(1, press({ actionHeld: true }));
+  assert.deepEqual([dive.challenge.total, dive.challenge.limit, dive.challenge.status], [3, 48, 'asking']);
+  const [shark] = dive.creatures;
+  const before = { o2: dive.player.o2, hp: dive.player.hp, x: shark.x, px: dive.player.x };
+  run(10, press({ x: 1, actionHeld: true, action: true, dash: true }));
+  assert.ok(Math.abs(before.o2 - dive.player.o2 - 1) < 0.02);
+  assert.deepEqual([shark.x, dive.player.x, of(EVENTS.GEAR_FIRE).length], [before.x, before.px, 0]);
+
+  // Trois réussites ouvrent le coffre ; lire une correction ne coûte rien.
+  for (let i = 0; i < 3; i++) {
+    assert.equal(dive.challenge.index, i);
+    answerChallenge(dive, true, 'thales');
+    answerChallenge(dive, false, 'thales');
+    const { o2 } = dive.player;
+    run(30);
+    assert.equal(dive.player.o2, o2);
+    nextChallenge(dive);
+  }
+  assert.ok(dive.chests[0].opened && dive.challenge === null && dive.player.invuln > 1);
+  assert.equal(dive.answers.length, 3);
+
+  // Air presque épuisé et temps écoulé : une erreur, ni noyade ni blessure.
+  teleport(dive, 3000, 940);
+  dive.player.o2 = 6;
+  run(0.6, press({ actionHeld: true }));
+  run(100);
+  assert.equal(dive.over, false);
+  assert.ok(dive.player.o2 >= CHALLENGE.reserve - 0.2);
+  assert.equal(dive.player.hp, before.hp);
+  assert.deepEqual(of(EVENTS.CHALLENGE_ANSWER).at(-1), { type: EVENTS.CHALLENGE_ANSWER, correct: false, timeout: true, index: 0, total: 3 });
+  answerChallenge(dive, true, 'moyennes');
+  assert.deepEqual(dive.answers.at(-1), { theme: 'moyennes', correct: false }, 'une réponse tardive compte comme une erreur');
+  nextChallenge(dive);
+  assert.ok(dive.chests[1].jammed && !dive.chests[1].opened);
+  dive.player.o2 = 20;
+  run(1, press({ actionHeld: true }), () => teleport(dive, 3000, 940));
+  assert.equal(dive.challenge, null, 'un coffre bloqué ne repose pas ses exercices');
+  assert.equal(of(EVENTS.CHALLENGE_END).filter((e) => e.success).length, 1);
+});
+
+test('exercices : la classe et le biome multiplient les perles, pas le score', () => {
+  const haul = (grade, index) => {
+    const level = { ...basin({ pearls: [{ x: 1500, y: 1000, itemId: 'pearl_gold' }] }), index };
+    const bus = createEventBus();
+    const dive = createDive({ level, stats: { ...BASE_STATS }, gear: 'harpoon', bus, view: VIEW, seed: 1, grade });
+    teleport(dive, 1500, 1000);
+    stepDive(dive, IDLE, DT);
+    return dive.player.net[0];
+  };
+  assert.deepEqual([haul('6e', 0).gain, haul('3e', 4).gain], [52, Math.round(52 * 1.3 * 1.7)]);
+  assert.equal(haul('6e', 0).points, haul('3e', 4).points);
+});
 
 test('mine : signal avant le souffle, réaction en chaîne, harpon à distance', () => {
   const mines = [{ x: 2000, y: 1000, chain: 100 }, { x: 2150, y: 1000, chain: 100 }];
@@ -660,6 +733,7 @@ for (const level of LEVELS) {
         // Air renouvelé et dépôt bloqué : on veut dix minutes d'une seule plongée.
         if (player.o2 < stats.o2Max / 2) player.o2 = stats.o2Max;
         dive.boatHold = 0;
+        skipChallenge(dive);
         const next = input();
         const start = performance.now();
         stepDive(dive, next, DT);
@@ -707,7 +781,7 @@ test('après la chasse, chaque prédateur retrouve son poste', () => {
   for (const level of LEVELS) {
     const { dive, run } = setup({ level, stats: { ...computeStats({ fins: 3 }), hpMax: 1e6, o2Max: 1e6 }, seed: 4 });
     const input = monkey(8);
-    run(400, () => { dive.boatHold = 0; dive.player.o2 = dive.stats.o2Max; return input(); });
+    run(400, () => { skipChallenge(dive); dive.boatHold = 0; dive.player.o2 = dive.stats.o2Max; return input(); });
     // En surface, à côté du bateau : hors de portée des prédateurs et du dépôt.
     teleport(dive, level.boat.x + 170, 10);
     run(100);

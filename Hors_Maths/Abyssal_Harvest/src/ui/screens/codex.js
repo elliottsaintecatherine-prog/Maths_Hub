@@ -5,7 +5,7 @@ import { ACHIEVEMENTS } from '../../data/achievements.js';
 import { ITEMS, ITEM_ORDER } from '../../data/items.js';
 import { LEVELS } from '../../data/levels.js';
 import { rankingPanel } from './ranking.js';
-import { duration, el, icon, number, panel, plural } from '../dom.js';
+import { duration, el, icon, number, panel, pearls } from '../dom.js';
 
 const GROUPS = [
   { title: 'Perles', has: (item) => item.id.startsWith('pearl_') },
@@ -28,11 +28,11 @@ function collection({ progression, sprites }) {
         el('p', { class: 'label__kind', text: item.biome ? `Relique, ${biomeName(item.biome)}` : `${item.id.startsWith('pearl_') ? 'Perle ' : ''}${RARITY[item.rarity]}` }),
         el('p', { class: 'label__text', text: item.description }),
         el('dl', { class: 'facts' },
-          el('dt', { text: 'Valeur' }), el('dd', { text: plural(item.value, 'pièce') }),
+          el('dt', { text: 'Valeur' }), el('dd', { text: pearls(item.value) }),
           el('dt', { text: 'Poids' }), el('dd', { text: number(item.weight) }),
           el('dt', { text: 'Remontés' }), el('dd', { text: number(count) }))]
       : [icon(sprites, item.id, 84, UI.paperDark), el('h3', { text: 'Pas encore remonté' }),
-        el('p', { class: 'label__text', text: item.biome ? `Une relique dort quelque part dans «\u00a0${biomeName(item.biome)}\u00a0».` : 'Ce casier attend sa pièce. Il faudra la rapporter jusqu’au bateau.' })]).flat());
+        el('p', { class: 'label__text', text: item.biome ? `Une relique dort quelque part dans «\u00a0${biomeName(item.biome)}\u00a0».` : 'Ce casier attend son objet. Il faudra le rapporter jusqu’au bateau.' })]).flat());
   }
 
   const rows = GROUPS.map(({ title, has }) => {
@@ -67,14 +67,18 @@ function trophies({ progression, sprites }) {
   }));
 }
 
+/** « 42 sur 50 » ; une vieille sauvegarde n'a pas ces compteurs. */
+export const solved = (right = 0, wrong = 0) => (right + wrong > 0 ? `${number(right)} sur ${number(right + wrong)}` : 'aucun');
+
 function logbook({ progression }) {
   const s = progression.save.stats;
   const lines = [
     ['Plongées', number(s.dives)], ['Retours au bateau', number(s.banked)], ['Filets perdus', number(s.lost)],
-    ['Or gagné en tout', number(s.goldEarned)], ['Record de score', number(progression.save.record.best)],
+    ['Perles gagnées en tout', number(s.goldEarned)], ['Record de score', number(progression.save.record.best)],
     ['Point le plus profond', `${number(s.maxDepth / PX_PER_M)}\u00a0m`], ['Temps sous l’eau', duration(s.playTime)],
     ['Meilleur combo', s.bestCombo > 1 ? `×${number(s.bestCombo)}` : 'aucun'], ['Esquives de justesse', number(s.nearMisses)],
-    ['Prédateurs étourdis', number(s.stuns)], ['Palourdes vidées', number(s.clams)], ['Coffres ouverts', number(s.chests)]
+    ['Prédateurs étourdis', number(s.stuns)], ['Palourdes vidées', number(s.clams)], ['Coffres ouverts', number(s.chests)],
+    ['Exercices réussis', solved(s.right, s.wrong)]
   ];
   return el('dl', { class: 'paper ledger' }, lines.map(([k, v]) => el('div', {}, el('dt', { text: k }), el('dd', { text: v }))));
 }

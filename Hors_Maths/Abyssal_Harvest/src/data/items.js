@@ -1,6 +1,6 @@
 /**
- * Butin d'Abyssal Harvest. `value` = or avant combo, `weight` = place prise dans le filet.
- * Repère d'équilibrage : l'or par unité de poids monte avec la profondeur où l'objet se trouve.
+ * Butin d'Abyssal Harvest. `value` = perles avant multiplicateurs, `weight` = place prise dans le filet.
+ * Repère d'équilibrage : la valeur par unité de poids monte avec la profondeur où l'objet se trouve.
  */
 import { LOOT } from '../render/theme.js';
 
@@ -29,27 +29,27 @@ const LIST = [
     description: 'Cent ans de nacre autour d’une braise. Quelque chose de très grand dormait enroulé autour d’elle.'
   }),
   item({
-    id: 'treasure_coins', name: 'Bourse de doublons', rarity: 'treasure', value: 38, weight: 2,
+    id: 'treasure_coins', name: 'Bourse de doublons', rarity: 'treasure', value: 80, weight: 2,
     tint: '#d58a35',
     description: 'Le cuir a disparu, les pièces sont restées soudées en forme de bourse.'
   }),
   item({
-    id: 'treasure_amphora', name: 'Amphore scellée', rarity: 'treasure', value: 72, weight: 3,
+    id: 'treasure_amphora', name: 'Amphore scellée', rarity: 'treasure', value: 140, weight: 3,
     tint: '#c0713a',
     description: 'La cire tient encore. Secouée, elle répond par un petit bruit de grains secs.'
   }),
   item({
-    id: 'treasure_sextant', name: 'Sextant de laiton', rarity: 'treasure', value: 115, weight: 3,
+    id: 'treasure_sextant', name: 'Sextant de laiton', rarity: 'treasure', value: 210, weight: 3,
     tint: '#c9973f',
     description: 'Réglé sur une étoile qui ne figure dans aucun catalogue.'
   }),
   item({
-    id: 'treasure_crown', name: 'Couronne engloutie', rarity: 'treasure', value: 200, weight: 4,
+    id: 'treasure_crown', name: 'Couronne engloutie', rarity: 'treasure', value: 390, weight: 4,
     tint: '#eab23a',
     description: 'Trop petite pour un roi. Les balanes ont pris la place des pierres.'
   }),
   item({
-    id: 'treasure_idol', name: 'Idole d’obsidienne', rarity: 'treasure', value: 285, weight: 5,
+    id: 'treasure_idol', name: 'Idole d’obsidienne', rarity: 'treasure', value: 700, weight: 5,
     tint: '#a8592f',
     description: 'Son visage change selon le côté d’où vient le courant. De face, elle sourit.'
   }),
